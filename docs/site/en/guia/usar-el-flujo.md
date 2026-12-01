@@ -49,6 +49,8 @@ Paths reflect recorded progress. Animation does not prove that an agent is conne
 
 ## Answer what is needed
 
+Published Beta **2026.12.01.0223** fixes the Result decision card: less nested padding, a panel-sized heading and long options that stack when space is limited, with icons contained inside each control. Content and actions remain reachable by scrolling, including at native Electron 200% zoom. Spanish and English, light and dark themes, and keyboard navigation were checked. Which confirmations you must answer does not change.
+
 Forms should ask a concrete question using dropdowns, Yes/No, numbers or text. No choice is approved by default. Expand help only when needed.
 
 Selecting a step opens **Result** beside the canvas (≥960px: canvas ~60% / pane ~38%, 320–480px). Below 960px, a bottom sheet with **Back to canvas**. It prefers registered evidence: artifact, else typed outputs, else a public log summary; if nothing is registered yet, it says so without inventing progress. When the step is waiting for you, the form appears first. For a **gateway**, it resolves recorded routes to step titles: type and operation, activated routes, routes not taken when the snapshot distinguishes them, and a recorded output only when its value is safe for the summary; unavailable destinations and decisions without evidence are explicit. Keys and technical data remain available in **I/O** and **Logs**, never in the summary. **Details**, **I/O**, **Logs** and step **Activity** stay secondary in the same pane (run-level Activity remains in the menu). Escape or an empty canvas closes Result and returns focus to the node. Connections and Settings remain modal dialogs.
