@@ -151,17 +151,16 @@
   display: block;
 }
 .decision-choices {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 10px;
-  align-items: center;
+  align-items: stretch;
 }
 .canvas-app .decision-choices label {
   position: relative;
   display: flex;
-  flex: 1;
-  min-width: 80px;
-  justify-content: center;
+  min-width: 0;
+  justify-content: flex-start;
   align-items: center;
   gap: 8px;
   padding: 13px 14px;
@@ -169,10 +168,22 @@
   border-radius: 11px;
   margin: 0;
   font-size: 14px;
+  line-height: 1.5;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
   background: var(--stone);
+}
+.decision-choices label > svg,
+.optional-fields summary > svg {
+  flex-shrink: 0;
+}
+.decision-choices label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.decision-choices > .text-button {
+  grid-column: 1 / -1;
 }
 .decision-choices label:has(input:checked) {
   background: color-mix(in srgb, var(--gold) 12%, var(--node-surface));
