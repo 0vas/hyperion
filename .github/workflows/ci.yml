@@ -1,7 +1,7 @@
-name: Verify
+name: Verify WebKit diagnostics
 on:
   push:
-  pull_request:
+    branches: [diagnostics/webkit-20261201]
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [22, 24]
+        # Diagnostic branch only: main retains the full Node 22/24 matrix.
+        node: [24.22.3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -24,11 +25,46 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
-      - run: npm run test:e2e -- --config playwright.webkit.config.ts
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: WebKit with bounded diagnostics
+        shell: bash
+        env:
+          DIAG_RAW: ${{ runner.temp }}/hyperion-webkit-diagnostics/raw
+        run: |
+          set -o pipefail
+          mkdir -p "$DIAG_RAW"
+          python3 scripts/webkit-ci-diagnostics.py snapshot "$DIAG_RAW/before.json"
+          python3 scripts/webkit-ci-diagnostics.py sample "$DIAG_RAW/memory.jsonl" &
+          sampler_pid=$!
+          cleanup() { kill "$sampler_pid" 2>/dev/null || true; wait "$sampler_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          set +e
+          # Raw browser output stays private until the following sanitization step.
+          DEBUG=pw:browser npm run test:e2e -- --config playwright.webkit.config.ts --reporter=list 2>&1 | tee "$DIAG_RAW/webkit.log" >/dev/null
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          result=${statuses[0]}
+          if [ "$result" -eq 0 ] && [ "${statuses[1]}" -ne 0 ]; then result=${statuses[1]}; fi
+          cleanup
+          trap - EXIT
+          diagnostic_status=0
+          python3 scripts/webkit-ci-diagnostics.py snapshot "$DIAG_RAW/after.json" || diagnostic_status=$?
+          if [ "$result" -eq 0 ] && [ "$diagnostic_status" -ne 0 ]; then result=$diagnostic_status; fi
+          printf '%s\n' "$result" > "$DIAG_RAW/exit-status.txt"
+          printf 'WebKit exit status: %s; see sanitized diagnostic artifact.\n' "$result"
+          exit "$result"
+      - name: Sanitize diagnostic evidence
+        id: sanitize
         if: always()
+        run: python3 scripts/webkit-ci-diagnostics.py sanitize "${{ runner.temp }}/hyperion-webkit-diagnostics"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.sanitize.outcome == 'success'
         with:
-          name: browser-screenshots-node-${{ matrix.node }}
-          path: test-results/*.png
-          if-no-files-found: ignore
+          name: webkit-diagnostics-node-${{ matrix.node }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hyperion-webkit-diagnostics/sanitized/metrics/**
+            ${{ runner.temp }}/hyperion-webkit-diagnostics/sanitized/webkit/**/trace.zip
+            ${{ runner.temp }}/hyperion-webkit-diagnostics/sanitized/webkit/**/error-context.md
+            ${{ runner.temp }}/hyperion-webkit-diagnostics/sanitized/screenshots/*.png
+            ${{ runner.temp }}/hyperion-webkit-diagnostics/sanitized/manifest.json
+          if-no-files-found: error
           retention-days: 7
