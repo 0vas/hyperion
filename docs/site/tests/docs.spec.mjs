@@ -86,19 +86,16 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      'Por qué existe Hyperion',
-      'Qué significa «paisaje»',
-      'De los problemas a las decisiones de diseño',
-      'Quién hace qué',
-      'Tú en el bucle',
-      'Un ejemplo: preparar una propuesta para un taller',
-      'Qué garantiza el registro y cuáles son sus límites',
-      'Cuándo aporta valor',
+      'Una idea en el chat. Un trabajo a la vista.',
+      'Tú orientas. El agente trabaja. El mapa conserva.',
+      'Una pausa no tiene que borrar el recorrido.',
+      'Un registro, no una promesa de magia',
     ],
-    approval: 'Mientras decides, ese paso final sigue bloqueado.',
+    approval: 'Mientras decides, la versión final espera.',
     limits: [
       'No es un sandbox del agente',
-      'La evidencia contiene solo lo que se envía.',
+      'La evidencia contiene solo lo que se envía; no certifica que sea correcto.',
+      'El silencio no es aprobación.',
       'MCP no despierta cualquier sesión de chat.',
     ],
     cta: 'Empieza con tu primer flujo',
@@ -107,19 +104,16 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      'Why Hyperion exists',
-      'What “landscape” means',
-      'From problems to design choices',
-      'Who does what',
-      'You in the loop',
-      'An example: preparing a workshop proposal',
-      'What the record guarantees and where it stops',
-      'When it adds value',
+      'An idea in chat. The work in view.',
+      'You guide. The agent works. The map keeps the record.',
+      'A pause need not erase the path.',
+      'A record, not a promise of magic',
     ],
-    approval: 'While you decide, that final step remains blocked.',
+    approval: 'While you decide, the final version waits.',
     limits: [
       'It is not an agent sandbox',
-      'Evidence contains only what is submitted.',
+      'Evidence contains only what is submitted; it does not certify correctness.',
+      'Silence is not approval.',
       'MCP does not wake any arbitrary chat session.',
     ],
     cta: 'Start with your first workflow',
@@ -135,10 +129,38 @@ for (const guide of [
         article.getByRole('heading', { name: heading, level: 2 }),
       ).toHaveCount(1);
     }
-    await expect(article.locator('h3')).toHaveCount(5);
-    const example = article.locator('ol').filter({ hasText: guide.approval });
-    await expect(example).toHaveCount(1);
-    await expect(example.locator(':scope > li')).toHaveCount(5);
+    const story = article.locator('.landscape-story');
+    await expect(story.locator('figure')).toHaveCount(3);
+    await expect(story.locator('figcaption')).toHaveCount(3);
+    await expect(
+      story.locator('button, input, select, textarea, [role="button"]'),
+    ).toHaveCount(0);
+    await expect(story).toContainText(guide.approval);
+    await expect(story.locator('.ls-chat-message')).toHaveCount(2);
+    await expect(story.locator('.ls-chat-message').first()).toContainText('12');
+    await expect(story.locator('.ls-chat-message').first()).toContainText('90');
+    await expect(story.locator('.ls-chat-message.is-agent')).toContainText(
+      'Hyperion',
+    );
+    await expect(story.locator('.ls-work-map li')).toHaveCount(3);
+    await expect(story.locator('.ls-roles > li')).toHaveCount(3);
+    await expect(story.locator('.ls-document')).toHaveCount(2);
+    expect(
+      await story.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+    const headingLevels = await article
+      .locator('h1, h2, h3')
+      .evaluateAll((headings) =>
+        headings.map((heading) => Number(heading.tagName.slice(1))),
+      );
+    expect(headingLevels[0]).toBe(1);
+    for (let index = 1; index < headingLevels.length; index++)
+      expect(
+        headingLevels[index] - headingLevels[index - 1],
+      ).toBeLessThanOrEqual(1);
+    expect((await article.innerText()).split(/\s+/).length).toBeLessThan(700);
     for (const limit of guide.limits)
       await expect(article).toContainText(limit);
     for (const destination of [
@@ -151,12 +173,11 @@ for (const guide of [
         article.locator(`a[href$="/${destination}.html"]`),
       ).toHaveCount(1);
     }
-    await expect(article.locator('.landscape-loop')).toHaveCount(1);
     await expect(
       article.getByRole('link', { name: guide.cta, exact: true }),
     ).toHaveAttribute('href', /primeros-pasos/);
 
-    for (const width of [390, 1440]) {
+    for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ['light', 'dark']) {
         await page.emulateMedia({
@@ -171,12 +192,75 @@ for (const guide of [
             () => document.documentElement.scrollWidth <= window.innerWidth,
           ),
         ).toBe(true);
+        expect(
+          (await new AxeBuilder({ page }).include('.vp-doc').analyze())
+            .violations,
+        ).toEqual([]);
+        for (const scene of await story.locator('figure').all()) {
+          const geometry = await scene.evaluate((figure) => {
+            const bounds = figure.getBoundingClientRect();
+            return {
+              width: figure.clientWidth,
+              scroll: figure.scrollWidth,
+              overlaps: [
+                ...figure.querySelectorAll(
+                  '.ls-pair, .ls-roles, .ls-chapters, .ls-chat, .ls-work-map',
+                ),
+              ].some((group) => {
+                const boxes = [...group.children].map((child) =>
+                  child.getBoundingClientRect(),
+                );
+                return boxes.some((box, index) =>
+                  boxes
+                    .slice(index + 1)
+                    .some(
+                      (next) =>
+                        box.left < next.right &&
+                        box.right > next.left &&
+                        box.top < next.bottom &&
+                        box.bottom > next.top,
+                    ),
+                );
+              }),
+              contained: [
+                ...figure.querySelectorAll('p, li, figcaption, h3'),
+              ].every((el) => {
+                const r = el.getBoundingClientRect();
+                return r.left >= bounds.left - 1 && r.right <= bounds.right + 1;
+              }),
+            };
+          });
+          expect(geometry.scroll).toBeLessThanOrEqual(geometry.width);
+          expect(geometry.contained).toBe(true);
+          expect(geometry.overlaps).toBe(false);
+        }
+        for (const [index, scene] of (
+          await story.locator('figure').all()
+        ).entries()) {
+          // Capture the document-space crop from scroll zero so the sticky
+          // site navigation does not obscure the illustration in the evidence.
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({
+            clip: await scene.boundingBox(),
+            fullPage: true,
+            path: `../../test-results/docs/landscape-${guide.locale}-${width}-${theme}-scene-${index + 1}.png`,
+          });
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: `../../test-results/docs/landscape-${guide.locale}-${width}-${theme}.png`,
           fullPage: true,
         });
       }
     }
+    const cta = article.getByRole('link', { name: guide.cta, exact: true });
+    await cta.focus();
+    await page.keyboard.press('Tab');
+    await expect(article.locator('.landscape-cta-secondary')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cta).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/guia\/primeros-pasos\.html$/);
   });
 }
 
@@ -800,14 +884,14 @@ test('birth story page and home teaser ship in both languages with static diagra
   );
   await expect(
     page.getByText(
-      'Cuando la IA deja de solo responder y empieza a actuar, necesitas un paisaje — no solo un chat.',
+      'El chat es donde das forma a una idea. Hyperion es donde puedes ver y guiar el trabajo que nace de ella.',
       { exact: true },
     ),
   ).toBeVisible();
   await expect(page.locator('.landscape-compare')).toHaveCount(0);
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
-  await expect(page.locator('.landscape-loop')).toBeVisible();
+  await expect(page.locator('.landscape-story figure')).toHaveCount(3);
   await expect(
     page.getByRole('link', {
       name: 'Empieza con tu primer flujo',
@@ -846,11 +930,9 @@ test('birth story page and home teaser ship in both languages with static diagra
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
-    page.getByRole('heading', { name: /You in the loop/ }),
+    page.getByRole('heading', { name: 'A pause need not erase the path.' }),
   ).toBeVisible();
-  await expect(page.locator('.landscape-loop .loop-box').nth(3)).toHaveText(
-    'Your decision',
-  );
+  await expect(page.locator('.landscape-story figure')).toHaveCount(3);
   await expect(
     page
       .locator('.VPSidebar')

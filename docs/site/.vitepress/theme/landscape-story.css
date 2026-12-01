@@ -1,0 +1,383 @@
+/* Static editorial illustrations; no application state or simulated controls. */
+.vp-doc .landscape-story {
+  margin: 32px 0 48px;
+}
+.landscape-story section {
+  margin: 48px 0;
+}
+.landscape-story .ls-intro {
+  max-width: 60ch;
+}
+.landscape-story .ls-scene {
+  margin: 24px 0 0;
+  padding: 24px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 18px;
+  background: var(--vp-c-bg-soft);
+  overflow-wrap: anywhere;
+}
+.landscape-story .ls-illustration-label {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+  margin-bottom: 24px;
+}
+.landscape-story .ls-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.landscape-story :is(.ls-pair, .ls-chapters, .ls-roles) > * {
+  min-width: 0;
+}
+.landscape-story h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.landscape-story .doc-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.landscape-story .ls-chat-message {
+  margin: 12px 0 12px 16px;
+  padding: 12px 14px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px 14px 3px 14px;
+}
+.landscape-story .ls-chat-message.is-agent {
+  margin-left: 0;
+  margin-right: 16px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--vp-c-brand-soft);
+}
+.landscape-story .ls-chat-message > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+.landscape-story .ls-chat-message p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 4px 0 0;
+}
+.landscape-story .ls-map {
+  padding: 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  box-shadow: 0 6px 0 var(--vp-c-brand-soft);
+}
+.landscape-story .ls-map h3 {
+  color: var(--vp-c-brand-1);
+}
+.landscape-story .ls-goal {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.landscape-story .ls-goal strong {
+  font-size: 18px;
+  line-height: 1.4;
+  display: block;
+}
+.landscape-story .ls-goal > span {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+  color: var(--vp-c-text-2);
+}
+.landscape-story .ls-work-map {
+  padding: 0;
+  margin: 20px 0 0;
+  list-style: none;
+}
+.landscape-story .ls-work-map li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding-bottom: 24px;
+}
+.landscape-story .ls-work-map li:last-child {
+  padding-bottom: 0;
+}
+.landscape-story .ls-work-map li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 30px;
+  bottom: 0;
+  border-left: 2px dotted var(--vp-c-divider);
+}
+.landscape-story .ls-node {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 50%;
+}
+.landscape-story .is-review .ls-node {
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  border-color: var(--vp-c-brand-1);
+}
+.landscape-story .ls-work-map strong {
+  font-size: 15px;
+  line-height: 1.5;
+  display: block;
+}
+.landscape-story .ls-work-map div > span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+  display: block;
+  margin-top: 3px;
+}
+.landscape-story figcaption {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.landscape-story .ls-relationship {
+  background:
+    linear-gradient(135deg, var(--vp-c-brand-soft), transparent), var(--vp-c-bg);
+}
+.landscape-story .ls-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.landscape-story .ls-roles > li {
+  margin: 0;
+  position: relative;
+}
+.landscape-story .ls-roles > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  left: 74px;
+  right: -14px;
+  border-top: 1px dashed var(--vp-c-brand-1);
+}
+.landscape-story .ls-role-symbol {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+  margin-bottom: 18px;
+  background: var(--vp-c-bg);
+}
+.landscape-story .ls-role-symbol .doc-icon {
+  width: 28px;
+  height: 28px;
+}
+.landscape-story .ls-role-symbol.is-map {
+  border-radius: 12px;
+}
+.landscape-story .ls-roles h3 {
+  margin: 0 0 8px;
+}
+.landscape-story .ls-roles p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+.landscape-story .ls-connector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--vp-c-divider);
+  margin-top: 20px;
+  padding-top: 12px;
+  color: var(--vp-c-brand-1);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.landscape-story .ls-connector span {
+  flex: 1;
+}
+.landscape-story .ls-record {
+  padding: 0;
+  margin: 18px 0 0;
+  list-style: none;
+}
+.landscape-story .ls-record li {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+.landscape-story .ls-record svg {
+  width: 16px;
+  height: 16px;
+  color: var(--vp-c-brand-1);
+}
+.landscape-story .ls-chapters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.landscape-story .ls-chapter h3 {
+  color: var(--vp-c-brand-1);
+}
+.landscape-story .ls-document {
+  position: relative;
+  padding: 20px 16px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 3px 18px 3px 3px;
+  background: var(--vp-c-bg);
+  box-shadow: 3px 3px 0 var(--vp-c-divider);
+}
+.landscape-story .ls-document > strong {
+  display: block;
+  padding-right: 10px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.landscape-story .ls-document p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+.landscape-story .ls-paper-corner {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border-left: 1px solid var(--vp-c-divider);
+  border-bottom: 1px solid var(--vp-c-divider);
+  border-radius: 0 16px 0 0;
+  background: var(--vp-c-bg-soft);
+}
+.landscape-story .ls-paper-lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.landscape-story .ls-paper-lines i {
+  height: 3px;
+  width: 90%;
+  background: var(--vp-c-divider);
+}
+.landscape-story .ls-paper-lines i:nth-child(2) {
+  width: 70%;
+}
+.landscape-story .ls-paper-lines i:nth-child(3) {
+  width: 80%;
+}
+.landscape-story .ls-decision {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 14px 0;
+  border-block: 1px dashed var(--vp-c-brand-1);
+}
+.landscape-story .ls-decision strong {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.landscape-story .ls-decision p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+.landscape-story .ls-wait {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+.landscape-story .ls-resume {
+  display: flex;
+  gap: 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px 12px 12px 2px;
+  margin: 0;
+  padding: 14px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+}
+.landscape-story .ls-resume p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.landscape-story .ls-handoff {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 16px 0;
+}
+.landscape-story .ls-document ul {
+  padding-left: 16px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .landscape-story .ls-scene {
+    padding: 18px 16px;
+  }
+  .landscape-story .ls-pair,
+  .landscape-story .ls-chapters,
+  .landscape-story .ls-roles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .landscape-story .ls-roles > li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .landscape-story .ls-roles > li:not(:last-child)::after {
+    top: 62px;
+    left: 24px;
+    bottom: -14px;
+    right: auto;
+    border-top: 0;
+    border-left: 1px dashed var(--vp-c-brand-1);
+  }
+  .landscape-story .ls-role-symbol {
+    grid-row: span 2;
+    width: 48px;
+    height: 48px;
+  }
+  .landscape-story .ls-roles :is(.ls-connector, .ls-record) {
+    grid-column: 2;
+  }
+  .landscape-story .ls-connector .doc-icon {
+    transform: rotate(90deg);
+  }
+  .landscape-story .ls-chapter + .ls-chapter {
+    border-top: 1px solid var(--vp-c-divider);
+    padding-top: 28px;
+  }
+}
+
+/* Only these illustrated guides: keep their existing CTA readable in both themes. */
+.vp-doc:has(.landscape-story) .landscape-cta-primary {
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text) !important;
+}

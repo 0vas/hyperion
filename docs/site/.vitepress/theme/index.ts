@@ -7,6 +7,7 @@ import RepositoryCard from '../components/RepositoryCard.vue';
 import LandscapeHero from '../components/LandscapeHero.vue';
 import LandscapeCompare from '../components/LandscapeCompare.vue';
 import LandscapeLoop from '../components/LandscapeLoop.vue';
+import LandscapeStory from '../components/LandscapeStory.vue';
 import LandscapeTeaser from '../components/LandscapeTeaser.vue';
 import UseCases from '../components/UseCases.vue';
 import Quickstart from '../components/Quickstart.vue';
@@ -16,6 +17,7 @@ import DefaultTheme from 'vitepress/theme';
 import './style.css';
 import './product.css';
 import './landscape.css';
+import './landscape-story.css';
 import './story.css';
 import './goals.css';
 import './navigation.css';
@@ -40,6 +42,7 @@ export default {
     app.component('ArchitectureAtlas', ArchitectureAtlas);
     app.component('LandscapeCompare', LandscapeCompare);
     app.component('LandscapeLoop', LandscapeLoop);
+    app.component('LandscapeStory', LandscapeStory);
     app.component('LandscapeTeaser', LandscapeTeaser);
   },
 };
