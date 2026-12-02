@@ -5,7 +5,19 @@ const props = defineProps<{ locale: 'es' | 'en' }>();
 const copy = {
   es: {
     illustration: 'Ilustración · del chat al trabajo compartido',
-    one: 'Del chat nace la intención. Hyperion conserva el trabajo.',
+    route: 'La historia en cuatro momentos',
+    timeline: [
+      { number: '01', label: 'Pides', detail: 'Chat' },
+      { number: '02', label: 'Ves la ruta', detail: 'Hyperion' },
+      { number: '03', label: 'Decides', detail: 'Canvas' },
+      { number: '04', label: 'Retomas', detail: 'Mismo flujo' },
+    ],
+    chapters: [
+      'Capítulo 01 · La intención',
+      'Capítulo 02 · La ruta visible',
+      'Capítulo 03 · La decisión y el regreso',
+    ],
+    one: '1. Empieza con la petición real, en el chat.',
     chat: 'En tu chat',
     you: 'Tú',
     agent: 'Agente',
@@ -30,7 +42,7 @@ const copy = {
     ],
     firstCaption:
       'El chat abre la conversación. Hyperion deja una ruta que puedes revisar, orientar y retomar.',
-    two: 'Chat y Hyperion tienen trabajos distintos. Juntos conservan el contexto.',
+    two: '2. Convierte la petición en una ruta que puedes ver.',
     personRole: 'Defines el objetivo y decides los puntos humanos.',
     agentRole: 'Explora, ejecuta y comunica lo que sí ocurrió.',
     mapRole: 'Hace visible el proceso que el chat no debería perder.',
@@ -39,7 +51,7 @@ const copy = {
     record: ['Objetivo', 'Pasos', 'Decisiones', 'Evidencia'],
     secondCaption:
       'Hyperion acompaña al chat: no sustituye al modelo ni crea capacidades. Aporta una memoria compartida para el trabajo real.',
-    three: 'El chat puede terminar. El contexto no tiene por qué desaparecer.',
+    three: '3. Pausa para la decisión humana y retoma desde el registro.',
     before: '01 · Revisas',
     after: '02 · Retomas',
     draft: 'Borrador del taller',
@@ -63,7 +75,19 @@ const copy = {
   },
   en: {
     illustration: 'Illustration · from chat to shared work',
-    one: 'Chat starts the intent. Hyperion keeps the work.',
+    route: 'The story in four moments',
+    timeline: [
+      { number: '01', label: 'Ask', detail: 'Chat' },
+      { number: '02', label: 'See the path', detail: 'Hyperion' },
+      { number: '03', label: 'Decide', detail: 'Canvas' },
+      { number: '04', label: 'Resume', detail: 'Same workflow' },
+    ],
+    chapters: [
+      'Chapter 01 · The intent',
+      'Chapter 02 · The visible path',
+      'Chapter 03 · The decision and return',
+    ],
+    one: '1. Start with the real request, in chat.',
     chat: 'In your chat',
     you: 'You',
     agent: 'Agent',
@@ -88,7 +112,7 @@ const copy = {
     ],
     firstCaption:
       'Chat opens the conversation. Hyperion leaves a route you can review, guide and resume.',
-    two: 'Chat and Hyperion have different jobs. Together they keep context.',
+    two: '2. Turn the request into a path you can see.',
     personRole: 'You set the goal and make human decisions.',
     agentRole: 'Explores, executes and reports what actually happened.',
     mapRole: 'Makes the process visible instead of letting chat lose it.',
@@ -97,7 +121,7 @@ const copy = {
     record: ['Goal', 'Steps', 'Decisions', 'Evidence'],
     secondCaption:
       'Hyperion accompanies chat: it does not replace the model or invent capability. It provides shared memory for real work.',
-    three: 'A chat can end. The context need not disappear.',
+    three: '3. Pause for the human choice, then resume from the record.',
     before: '01 · Review',
     after: '02 · Resume',
     draft: 'Workshop draft',
@@ -121,10 +145,23 @@ const c = computed(() => copy[props.locale]);
 
 <template>
   <div class="landscape-story">
+    <ol class="ls-story-rail" :aria-label="c.route">
+      <li
+        v-for="(moment, index) in c.timeline"
+        :key="moment.number"
+        :class="{ 'is-current': index === 1 }"
+      >
+        <span>{{ moment.number }}</span>
+        <strong>{{ moment.label }}</strong>
+        <small>{{ moment.detail }}</small>
+      </li>
+    </ol>
     <section aria-labelledby="ls-conversation">
       <h2 id="ls-conversation">{{ c.one }}</h2>
       <figure class="ls-scene ls-conversation">
-        <div class="ls-illustration-label">{{ c.illustration }}</div>
+        <div class="ls-illustration-label">
+          {{ c.chapters[0] }} · {{ c.illustration }}
+        </div>
         <div class="ls-pair">
           <div class="ls-chat">
             <h3><DocIcon name="chat" />{{ c.chat }}</h3>
@@ -171,7 +208,9 @@ const c = computed(() => copy[props.locale]);
     <section aria-labelledby="ls-relationship">
       <h2 id="ls-relationship">{{ c.two }}</h2>
       <figure class="ls-scene ls-relationship">
-        <div class="ls-illustration-label">{{ c.illustration }}</div>
+        <div class="ls-illustration-label">
+          {{ c.chapters[1] }} · {{ c.illustration }}
+        </div>
         <div class="ls-orbit ls-orbit-one" aria-hidden="true"></div>
         <div class="ls-orbit ls-orbit-two" aria-hidden="true"></div>
         <ol class="ls-roles">
@@ -210,7 +249,9 @@ const c = computed(() => copy[props.locale]);
     <section aria-labelledby="ls-return">
       <h2 id="ls-return">{{ c.three }}</h2>
       <figure class="ls-scene ls-return">
-        <div class="ls-illustration-label">{{ c.illustration }}</div>
+        <div class="ls-illustration-label">
+          {{ c.chapters[2] }} · {{ c.illustration }}
+        </div>
         <div class="ls-continuity-line" aria-hidden="true">
           <i></i><i></i><i></i>
         </div>

@@ -9,7 +9,7 @@ description: Hyperion existe para que el trabajo que nace en un chat conserve ob
 
 Un chat inicia una intención. Hyperion existe para que, cuando se convierta en trabajo, el objetivo, los pasos, tus decisiones y la evidencia no se pierdan.
 
-Cuando una conversación se convierte en un trabajo de varios pasos, Hyperion mantiene **objetivo, decisiones y evidencia** a la vista. Imagina preparar una propuesta de taller para tu equipo.
+La historia sigue una línea clara: haces la petición en el chat, Hyperion vuelve visible la ruta, tú resuelves lo que solo una persona puede decidir y el mismo flujo permite retomar. Imagina preparar una propuesta de taller para tu equipo.
 
 <LandscapeStory locale="es" />
 

@@ -9,7 +9,7 @@ description: Hyperion exists so work that starts in chat keeps its goal, decisio
 
 A chat starts an intent. Hyperion exists so that, when it becomes work, the goal, steps, your decisions and evidence do not disappear.
 
-When a conversation becomes work with several steps, Hyperion keeps the **goal, decisions and evidence** in view. Imagine preparing a workshop proposal for your team.
+The story follows a clear line: you ask in chat, Hyperion makes the path visible, you resolve what only a person can decide, and the same workflow lets you resume. Imagine preparing a workshop proposal for your team.
 
 <LandscapeStory locale="en" />
 

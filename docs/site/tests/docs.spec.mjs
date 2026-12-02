@@ -86,9 +86,9 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      'Del chat nace la intención. Hyperion conserva el trabajo.',
-      'Chat y Hyperion tienen trabajos distintos. Juntos conservan el contexto.',
-      'El chat puede terminar. El contexto no tiene por qué desaparecer.',
+      '1. Empieza con la petición real, en el chat.',
+      '2. Convierte la petición en una ruta que puedes ver.',
+      '3. Pausa para la decisión humana y retoma desde el registro.',
       'Un registro, no una promesa de magia',
     ],
     approval: 'Mientras decides, la versión final espera.',
@@ -104,9 +104,9 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      'Chat starts the intent. Hyperion keeps the work.',
-      'Chat and Hyperion have different jobs. Together they keep context.',
-      'A chat can end. The context need not disappear.',
+      '1. Start with the real request, in chat.',
+      '2. Turn the request into a path you can see.',
+      '3. Pause for the human choice, then resume from the record.',
       'A record, not a promise of magic',
     ],
     approval: 'While you decide, the final version waits.',
@@ -132,6 +132,8 @@ for (const guide of [
     const story = article.locator('.landscape-story');
     await expect(story.locator('figure')).toHaveCount(3);
     await expect(story.locator('figcaption')).toHaveCount(3);
+    await expect(story.locator('.ls-story-rail li')).toHaveCount(4);
+    await expect(story.locator('.ls-story-rail li.is-current')).toHaveCount(1);
     await expect(
       story.locator('button, input, select, textarea, [role="button"]'),
     ).toHaveCount(0);
@@ -931,7 +933,7 @@ test('birth story page and home teaser ship in both languages with static diagra
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
     page.getByRole('heading', {
-      name: 'A chat can end. The context need not disappear.',
+      name: '3. Pause for the human choice, then resume from the record.',
     }),
   ).toBeVisible();
   await expect(page.locator('.landscape-story figure')).toHaveCount(3);
