@@ -135,6 +135,31 @@ test('failed auth permits a provider change, preserves a draft and keeps the com
     );
     expect(menuBox!.y).toBeLessThan(triggerBox!.y);
     expect(menuBox!.y).toBeGreaterThanOrEqual(panelBox!.y);
+    await page.setViewportSize({ width: 562, height: 780 });
+    const claudeOption = panel.getByTestId('live-chat-harness-claude');
+    const claudeLabel = claudeOption.locator(
+      '.live-chat-harness-option-copy > span',
+    );
+    const claudeAvailability = claudeOption.locator(
+      '.live-chat-harness-availability',
+    );
+    const [labelBox, availabilityBox, narrowMenuBox] = await Promise.all([
+      claudeLabel.boundingBox(),
+      claudeAvailability.boundingBox(),
+      menu.boundingBox(),
+    ]);
+    expect(labelBox).not.toBeNull();
+    expect(availabilityBox).not.toBeNull();
+    expect(narrowMenuBox).not.toBeNull();
+    expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(
+      availabilityBox!.x - 6,
+    );
+    expect(availabilityBox!.x + availabilityBox!.width).toBeLessThanOrEqual(
+      narrowMenuBox!.x + narrowMenuBox!.width - 6,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('harness-picker-562.png'),
+    });
     await harnessTrigger.press('Escape');
     await expect(harnessTrigger).toHaveAttribute('aria-expanded', 'false');
     await expect(harnessTrigger).toBeFocused();

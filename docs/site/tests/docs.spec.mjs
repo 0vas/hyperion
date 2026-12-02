@@ -89,7 +89,7 @@ for (const guide of [
       '1. Empieza con la petición real, en el chat.',
       '2. Convierte la petición en una ruta que puedes ver.',
       '3. Pausa para la decisión humana y retoma desde el registro.',
-      'Un registro, no una promesa de magia',
+      'Un ejecutor con límites claros',
     ],
     approval: 'Mientras decides, la versión final espera.',
     limits: [
@@ -107,7 +107,7 @@ for (const guide of [
       '1. Start with the real request, in chat.',
       '2. Turn the request into a path you can see.',
       '3. Pause for the human choice, then resume from the record.',
-      'A record, not a promise of magic',
+      'An executor with clear limits',
     ],
     approval: 'While you decide, the final version waits.',
     limits: [
@@ -134,6 +134,7 @@ for (const guide of [
     await expect(story.locator('figcaption')).toHaveCount(3);
     await expect(story.locator('.ls-story-rail li')).toHaveCount(4);
     await expect(story.locator('.ls-story-rail li.is-current')).toHaveCount(1);
+    await expect(story.locator('.ls-evolution > ol > li')).toHaveCount(3);
     await expect(
       story.locator('button, input, select, textarea, [role="button"]'),
     ).toHaveCount(0);
@@ -328,8 +329,8 @@ test('mobile navigation and reading remain accessible in both themes', async ({
       .click();
     await expect(page.locator('h1')).toContainText(
       en
-        ? 'A landscape for your AI’s work'
-        : 'Un paisaje para el trabajo de tu IA',
+        ? 'When conversation stops being enough'
+        : 'Cuando conversar deja de ser suficiente',
     );
     await expect(page.locator('#VPNavScreen')).not.toBeVisible();
   }
@@ -882,11 +883,11 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Leer el paisaje', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    'Un paisaje para el trabajo de tu IA',
+    'Cuando conversar deja de ser suficiente',
   );
   await expect(
     page.getByText(
-      'Un chat inicia una intención. Hyperion existe para que, cuando se convierta en trabajo, el objetivo, los pasos, tus decisiones y la evidencia no se pierdan.',
+      'Un chat inicia una intención y es excelente para pensar, preguntar y explorar. Hyperion existe para el momento en que esa conversación se convierte en trabajo: una entrega, pasos que deben ocurrir, una decisión humana o evidencia que alguien tendrá que revisar.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -927,7 +928,9 @@ test('birth story page and home teaser ship in both languages with static diagra
   await enTeaser
     .getByRole('link', { name: 'Read the landscape', exact: true })
     .click();
-  await expect(page.locator('h1')).toContainText('A landscape for your AI');
+  await expect(page.locator('h1')).toContainText(
+    'When conversation stops being enough',
+  );
   await expect(page.locator('.landscape-compare')).toHaveCount(0);
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
@@ -1080,7 +1083,7 @@ test('cinematic landing stays readable in split windows and small phones', async
       await openMobileNavigation(page);
       await page.getByRole('link', { name: 'Guía', exact: true }).click();
       await expect(page.locator('h1')).toContainText(
-        'Un paisaje para el trabajo de tu IA',
+        'Cuando conversar deja de ser suficiente',
       );
     } else {
       await page.screenshot({

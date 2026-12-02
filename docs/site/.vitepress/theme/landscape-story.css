@@ -66,6 +66,84 @@
 .landscape-story .ls-story-rail .is-current strong {
   color: var(--vp-c-brand-1);
 }
+.landscape-story .ls-evolution {
+  margin: 0 0 56px;
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 92% 12%, var(--vp-c-brand-soft), transparent 28%),
+    var(--vp-c-bg-soft);
+}
+.landscape-story .ls-evolution-intro {
+  max-width: 760px;
+}
+.landscape-story .ls-evolution-intro .ls-illustration-label {
+  margin-bottom: 14px;
+}
+.landscape-story .ls-evolution-intro h2 {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(21px, 3vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.landscape-story .ls-evolution > ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 30px 0 0;
+}
+.landscape-story .ls-evolution > ol > li {
+  position: relative;
+  min-width: 0;
+  min-height: 190px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  background: var(--vp-c-bg);
+  box-shadow: 0 8px 0
+    color-mix(in srgb, var(--vp-c-brand-soft) 65%, transparent);
+}
+.landscape-story .ls-evolution-number {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.landscape-story .ls-evolution h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.landscape-story .ls-evolution p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.landscape-story .ls-evolution-arrow {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 10px);
+  right: -25px;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 50%;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1);
+}
 .landscape-story .ls-scene {
   position: relative;
   isolation: isolate;
@@ -537,9 +615,20 @@
   }
   .landscape-story .ls-pair,
   .landscape-story .ls-chapters,
-  .landscape-story .ls-roles {
+  .landscape-story .ls-roles,
+  .landscape-story .ls-evolution > ol {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
+  }
+  .landscape-story .ls-evolution > ol > li {
+    min-height: 0;
+  }
+  .landscape-story .ls-evolution-arrow {
+    top: auto;
+    right: auto;
+    bottom: -24px;
+    left: calc(50% - 10px);
+    transform: rotate(90deg);
   }
   .landscape-story .ls-pair::before,
   .landscape-story .ls-continuity-line,

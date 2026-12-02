@@ -7,10 +7,30 @@ const copy = {
     illustration: 'Ilustración · del chat al trabajo compartido',
     route: 'La historia en cuatro momentos',
     timeline: [
-      { number: '01', label: 'Pides', detail: 'Chat' },
-      { number: '02', label: 'Ves la ruta', detail: 'Hyperion' },
-      { number: '03', label: 'Decides', detail: 'Canvas' },
-      { number: '04', label: 'Retomas', detail: 'Mismo flujo' },
+      { number: '01', label: 'Consultas', detail: 'Chat' },
+      { number: '02', label: 'Encargas', detail: 'Objetivo' },
+      { number: '03', label: 'Gobiernas', detail: 'Canvas' },
+      { number: '04', label: 'Entregas', detail: 'Evidencia' },
+    ],
+    evolution: 'Cuando cambia el tipo de trabajo',
+    evolutionLead:
+      'El chat sigue siendo el lugar para pensar. Hyperion entra cuando una conversación necesita convertirse en trabajo que avanza y deja rastro.',
+    evolutionSteps: [
+      {
+        number: 'Antes',
+        title: 'Conversar con un consultor',
+        body: 'Preguntas, exploras y recibes una respuesta. El contexto vive en el hilo.',
+      },
+      {
+        number: 'Umbral',
+        title: 'Aparece una responsabilidad',
+        body: 'Una entrega, varios pasos, una acción externa o una decisión humana ya no caben bien en una sola respuesta.',
+      },
+      {
+        number: 'Ahora',
+        title: 'Ejecutar con un registro',
+        body: 'El agente trabaja; Hyperion conserva objetivo, estado, decisiones y evidencia para revisar o retomar.',
+      },
     ],
     chapters: [
       'Capítulo 01 · La intención',
@@ -77,10 +97,30 @@ const copy = {
     illustration: 'Illustration · from chat to shared work',
     route: 'The story in four moments',
     timeline: [
-      { number: '01', label: 'Ask', detail: 'Chat' },
-      { number: '02', label: 'See the path', detail: 'Hyperion' },
-      { number: '03', label: 'Decide', detail: 'Canvas' },
-      { number: '04', label: 'Resume', detail: 'Same workflow' },
+      { number: '01', label: 'Consult', detail: 'Chat' },
+      { number: '02', label: 'Commission', detail: 'Goal' },
+      { number: '03', label: 'Govern', detail: 'Canvas' },
+      { number: '04', label: 'Deliver', detail: 'Evidence' },
+    ],
+    evolution: 'When the kind of work changes',
+    evolutionLead:
+      'Chat remains the place to think. Hyperion enters when a conversation needs to become work that moves forward and leaves a record.',
+    evolutionSteps: [
+      {
+        number: 'Before',
+        title: 'Talk to a consultant',
+        body: 'You ask, explore and receive an answer. The context lives in the thread.',
+      },
+      {
+        number: 'Threshold',
+        title: 'Responsibility appears',
+        body: 'A deliverable, several steps, an external action or a human decision no longer fit in a single reply.',
+      },
+      {
+        number: 'Now',
+        title: 'Execute with a record',
+        body: 'The agent works; Hyperion preserves the goal, state, decisions and evidence to review or resume.',
+      },
     ],
     chapters: [
       'Chapter 01 · The intent',
@@ -156,6 +196,27 @@ const c = computed(() => copy[props.locale]);
         <small>{{ moment.detail }}</small>
       </li>
     </ol>
+    <section class="ls-evolution" aria-labelledby="ls-evolution">
+      <div class="ls-evolution-intro">
+        <p class="ls-illustration-label">{{ c.evolution }}</p>
+        <h2 id="ls-evolution">{{ c.evolutionLead }}</h2>
+      </div>
+      <ol>
+        <li v-for="(step, index) in c.evolutionSteps" :key="step.number">
+          <span class="ls-evolution-number">{{ step.number }}</span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.body }}</p>
+          </div>
+          <DocIcon
+            v-if="index < c.evolutionSteps.length - 1"
+            class="ls-evolution-arrow"
+            name="arrow"
+            aria-hidden="true"
+          />
+        </li>
+      </ol>
+    </section>
     <section aria-labelledby="ls-conversation">
       <h2 id="ls-conversation">{{ c.one }}</h2>
       <figure class="ls-scene ls-conversation">

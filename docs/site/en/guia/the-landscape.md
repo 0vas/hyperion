@@ -5,17 +5,17 @@ description: Hyperion exists so work that starts in chat keeps its goal, decisio
 
 <p class="landscape-eyebrow">WHY HYPERION</p>
 
-# A landscape for your AI’s work
+# When conversation stops being enough
 
-A chat starts an intent. Hyperion exists so that, when it becomes work, the goal, steps, your decisions and evidence do not disappear.
+A chat starts an intent and is excellent for thinking, asking and exploring. Hyperion exists for the moment that conversation becomes work: a deliverable, steps that must happen, a human decision or evidence someone will need to review.
 
-The story follows a clear line: you ask in chat, Hyperion makes the path visible, you resolve what only a person can decide, and the same workflow lets you resume. Imagine preparing a workshop proposal for your team.
+This is not a war against chat. It is a change of role: chat is the consultant and entry point; the Hyperion canvas becomes the place to govern execution. The story follows that transition with a workshop proposal for your team.
 
 <LandscapeStory locale="en" />
 
-## A record, not a promise of magic
+## An executor with clear limits
 
-For a short question, chat may be enough. Hyperion appears when work needs shared memory: following, reviewing or resuming it without explaining the context again.
+For a short question, chat may be enough. Hyperion appears when work needs shared memory: following, reviewing or resuming it without reconstructing context. It does not replace the model or enable actions on its own; it makes explicit what was requested, what happened and what remains pending.
 
 It is not an agent sandbox: environment permissions still matter. Evidence contains only what is submitted; it does not certify correctness. MCP does not wake any arbitrary chat session. Automatic resumption needs a connection with that capability; saving the process does not create one.
 

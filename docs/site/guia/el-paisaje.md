@@ -5,17 +5,17 @@ description: Hyperion existe para que el trabajo que nace en un chat conserve ob
 
 <p class="landscape-eyebrow">POR QUÉ HYPERION</p>
 
-# Un paisaje para el trabajo de tu IA
+# Cuando conversar deja de ser suficiente
 
-Un chat inicia una intención. Hyperion existe para que, cuando se convierta en trabajo, el objetivo, los pasos, tus decisiones y la evidencia no se pierdan.
+Un chat inicia una intención y es excelente para pensar, preguntar y explorar. Hyperion existe para el momento en que esa conversación se convierte en trabajo: una entrega, pasos que deben ocurrir, una decisión humana o evidencia que alguien tendrá que revisar.
 
-La historia sigue una línea clara: haces la petición en el chat, Hyperion vuelve visible la ruta, tú resuelves lo que solo una persona puede decidir y el mismo flujo permite retomar. Imagina preparar una propuesta de taller para tu equipo.
+No es una guerra contra el chat. Es un cambio de rol: el chat sirve de consultor y punto de entrada; el canvas de Hyperion se vuelve el lugar para gobernar la ejecución. La historia sigue esa transición con una propuesta de taller para tu equipo.
 
 <LandscapeStory locale="es" />
 
-## Un registro, no una promesa de magia
+## Un ejecutor con límites claros
 
-Para una pregunta breve, el chat puede bastar. Hyperion aparece cuando el trabajo necesita memoria compartida: seguirlo, revisarlo o retomarlo sin volver a explicar el contexto.
+Para una pregunta breve, el chat puede bastar. Hyperion aparece cuando el trabajo necesita memoria compartida: seguirlo, revisarlo o retomarlo sin reconstruir el contexto. No reemplaza al modelo ni habilita acciones por sí solo; hace explícito qué se pidió, qué ocurrió y qué sigue pendiente.
 
 No es un sandbox del agente: los permisos del entorno siguen importando. La evidencia contiene solo lo que se envía; no certifica que sea correcto. MCP no despierta cualquier sesión de chat. Retomar automáticamente requiere una conexión con esa capacidad; guardar el proceso no la crea.
 
