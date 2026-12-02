@@ -49,7 +49,7 @@ Paths reflect recorded progress. Animation does not prove that an agent is conne
 
 ## Answer what is needed
 
-Published Beta **2026.12.02.0516** keeps the Result decision card: less nested padding, a panel-sized heading and long options that stack when space is limited, with icons contained inside each control. Content and actions remain reachable by scrolling, including at native Electron 200% zoom. Spanish and English, light and dark themes, and keyboard navigation were checked. Which confirmations you must answer does not change.
+Published Beta **2026.12.02.2311** keeps the Result decision card: less nested padding, a panel-sized heading and long options that stack when space is limited, with icons contained inside each control. Content and actions remain reachable by scrolling, including at native Electron 200% zoom. Spanish and English, light and dark themes, and keyboard navigation were checked. Which confirmations you must answer does not change.
 
 Forms should ask a concrete question using dropdowns, Yes/No, numbers or text. No choice is approved by default. Expand help only when needed.
 
