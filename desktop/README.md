@@ -2,13 +2,13 @@
 
 Electron aloja el mismo canvas del navegador y usa el mismo servicio HTTP local autenticado. El proceso del chat conserva la ejecución: Desktop presenta decisiones y resultados. El usuario elige split/escritorio en la conversación; el adaptador `open RUN_ID desktop` lanza la instalación registrada en su primer arranque.
 
-La [Beta 2026.12.01.0223](https://github.com/0vas/hyperion/releases/tag/v2026.12.01.0223) está publicada como pre-release para macOS Apple Silicon y Windows x64. Ambos instaladores pasaron pruebas nativas de fuente y paquete sobre el mismo commit; sus tamaños y SHA-256 se verificaron antes de publicar. La app macOS tiene firma Developer ID y notarización de Apple; firma, ticket y aceptación de Gatekeeper verificados en CI. Windows sigue sin firma de editor. Claude autenticado sigue sin verificar.
+La [Beta 2026.12.02.0348](https://github.com/0vas/hyperion/releases/tag/v2026.12.02.0348) está publicada como pre-release para macOS Apple Silicon y Windows x64. Ambos instaladores pasaron pruebas nativas de fuente y paquete sobre el mismo commit; sus tamaños y SHA-256 se verificaron antes de publicar. La app macOS tiene firma de integridad ad-hoc: no acredita Developer ID ni notarización de Apple, y Gatekeeper puede requerir **Abrir igualmente**. Windows sigue sin firma de editor. Claude autenticado sigue sin verificar.
 
-## Panel de decisiones — Beta 2026.12.01.0223
+## Landscape ilustrado — Beta 2026.12.02.0348
 
-La tarjeta de Resultado reduce el padding acumulado y adapta el título al ancho del panel. Las opciones largas se apilan cuando falta espacio, sin que sus iconos invadan otra opción. Se comprobó teclado, español/inglés, claro/oscuro, paneles estrechos y zoom nativo de Electron al 200%. No cambian las decisiones humanas ni los permisos.
+La guía pública Landscape explica con ilustraciones estáticas la relación entre el chat y Hyperion: el chat inicia una intención; Hyperion conserva el objetivo, los pasos, las decisiones y la evidencia para revisarlos o retomarlos. No cambia las decisiones humanas ni los permisos.
 
-Esta release se construyó desde `6bdc6cc936c415cddb3bc02be8209ae21b92bf20`: [Verify](https://github.com/0vas/hyperion/actions/runs/46560809784), [CodeQL](https://github.com/0vas/hyperion/actions/runs/46560808348), [Pages](https://github.com/0vas/hyperion/actions/runs/46560808541) y [Desktop](https://github.com/0vas/hyperion/actions/runs/46560809561) aprobaron esa revisión. Ambas plataformas pasaron los cuatro casos empaquetados. La [publicación](https://github.com/0vas/hyperion/actions/runs/46562334877) verificó los artefactos; después se descargaron completos ambos instaladores y el manifiesto, comprobando tamaños y SHA-256. Se conservan las releases anteriores. La auditoría de dependencias no tiene hallazgos altos ni críticos; quedan ocho moderados.
+Esta release se construyó desde `fd2680219793dfde54ff2c82d4b7cf8e126cd4b8`. El [build de instaladores](https://github.com/0vas/hyperion/actions/runs/46805394834) aprobó macOS arm64 y Windows x64; la [publicación](https://github.com/0vas/hyperion/actions/runs/46807027459) verificó procedencia, tamaños y SHA-256 antes de hacer públicos los dos instaladores y el manifiesto. Se conservan las releases anteriores. No se afirma notarización para estos binarios.
 
 ## Chat local multiharness
 

@@ -1641,7 +1641,7 @@ test('Claude Code happy path is documented honestly in both languages', async ({
 test('CalVer minute and macOS opening instructions remain visible in both themes, languages and narrow layouts', async ({
   page,
 }) => {
-  expect(publishedRelease.macNotarized).toBe(true);
+  expect(publishedRelease.macNotarized).toBe(false);
   for (const locale of ['', 'en/']) {
     for (const dark of [false, true]) {
       for (const width of [390, 1440]) {
@@ -1662,21 +1662,23 @@ test('CalVer minute and macOS opening instructions remain visible in both themes
         );
         await expect(downloads.locator('.download-status')).toContainText(
           locale
-            ? 'notarized with Developer ID'
-            : 'notarizado con Developer ID',
-        );
-        await expect(downloads.locator('.download-status')).not.toContainText(
-          locale
             ? 'not yet notarized by Apple'
             : 'aún no está notarizada por Apple',
         );
+        await expect(downloads.locator('.download-status')).not.toContainText(
+          locale
+            ? 'notarized with Developer ID'
+            : 'notarizado con Developer ID',
+        );
         await expect(downloads.locator('.download-status')).toContainText(
-          locale ? 'Gatekeeper should accept' : 'Gatekeeper debería aceptar',
+          locale
+            ? 'Apple may block opening the app'
+            : 'Apple puede bloquear la apertura',
         );
         await expect(downloads).toContainText(
           locale
-            ? 'Windows still has no publisher signature'
-            : 'Windows sigue sin firma de editor',
+            ? 'Windows: no publisher signature'
+            : 'Windows: instalador sin firma de editor',
         );
         await expect(
           page.getByRole('link', { name: 'macOS · Intel', exact: true }),
