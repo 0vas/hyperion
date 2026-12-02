@@ -4,10 +4,8 @@ import DocIcon from './DocIcon.vue';
 const props = defineProps<{ locale: 'es' | 'en' }>();
 const copy = {
   es: {
-    illustration: 'Ilustración · una propuesta de taller',
-    one: 'Una idea en el chat. Un trabajo a la vista.',
-    intro:
-      'Conversar sirve para explorar, preguntar y expresar matices. Cuando una idea necesita varios pasos, un mapa compartido ayuda a no reconstruir el recorrido entre mensajes.',
+    illustration: 'Ilustración · del chat al trabajo compartido',
+    one: 'Del chat nace la intención. Hyperion conserva el trabajo.',
     chat: 'En tu chat',
     you: 'Tú',
     agent: 'Agente',
@@ -31,18 +29,17 @@ const copy = {
       'Agente · espera tu aprobación',
     ],
     firstCaption:
-      'El chat conserva la conversación. El mapa hace visibles el objetivo, el orden y lo que necesita tu atención.',
-    two: 'Tú orientas. El agente trabaja. El mapa conserva.',
-    personRole: 'El propósito y las decisiones son tuyos.',
-    agentRole:
-      'Interpreta tu petición, usa herramientas y comunica resultados.',
-    mapRole: 'Conserva y valida el proceso que se registra.',
-    ask: 'Petición y matices',
-    report: 'Pasos y resultados ↔ estado',
+      'El chat abre la conversación. Hyperion deja una ruta que puedes revisar, orientar y retomar.',
+    two: 'Chat y Hyperion tienen trabajos distintos. Juntos conservan el contexto.',
+    personRole: 'Defines el objetivo y decides los puntos humanos.',
+    agentRole: 'Explora, ejecuta y comunica lo que sí ocurrió.',
+    mapRole: 'Hace visible el proceso que el chat no debería perder.',
+    ask: 'Intención y matices',
+    report: 'Estado y resultados',
     record: ['Objetivo', 'Pasos', 'Decisiones', 'Evidencia'],
     secondCaption:
-      'Hyperion acompaña al chat; no reemplaza al modelo ni realiza por él el trabajo. Te da un lugar común desde el que guiarlo.',
-    three: 'Una pausa no tiene que borrar el recorrido.',
+      'Hyperion acompaña al chat: no sustituye al modelo ni crea capacidades. Aporta una memoria compartida para el trabajo real.',
+    three: 'El chat puede terminar. El contexto no tiene por qué desaparecer.',
     before: '01 · Revisas',
     after: '02 · Retomas',
     draft: 'Borrador del taller',
@@ -62,13 +59,11 @@ const copy = {
     handoff:
       'Después de tu aprobación, el agente activo lee el estado y prepara la versión final.',
     thirdCaption:
-      'Puedes volver al chat con la continuación del flujo. La decisión y el borrador siguen registrados; no tienes que volver a explicar todo lo acordado. El entregable es un documento: no se envía ninguna invitación.',
+      'Puedes volver al chat con el mismo flujo. La decisión y el borrador siguen registrados; no tienes que reconstruir todo lo acordado. El entregable es un documento: no se envía ninguna invitación.',
   },
   en: {
-    illustration: 'Illustration · a workshop proposal',
-    one: 'An idea in chat. The work in view.',
-    intro:
-      'Conversation helps you explore, ask questions and express nuance. When an idea needs several steps, a shared map saves you from reconstructing the path between messages.',
+    illustration: 'Illustration · from chat to shared work',
+    one: 'Chat starts the intent. Hyperion keeps the work.',
     chat: 'In your chat',
     you: 'You',
     agent: 'Agent',
@@ -92,17 +87,17 @@ const copy = {
       'Agent · awaits your approval',
     ],
     firstCaption:
-      'Chat holds the conversation. The map makes the goal, the order and what needs your attention visible.',
-    two: 'You guide. The agent works. The map keeps the record.',
-    personRole: 'The purpose and decisions are yours.',
-    agentRole: 'Interprets your request, uses tools and reports results.',
-    mapRole: 'Preserves and validates the process that is recorded.',
-    ask: 'Request and nuance',
-    report: 'Steps and results ↔ state',
+      'Chat opens the conversation. Hyperion leaves a route you can review, guide and resume.',
+    two: 'Chat and Hyperion have different jobs. Together they keep context.',
+    personRole: 'You set the goal and make human decisions.',
+    agentRole: 'Explores, executes and reports what actually happened.',
+    mapRole: 'Makes the process visible instead of letting chat lose it.',
+    ask: 'Intent and nuance',
+    report: 'State and results',
     record: ['Goal', 'Steps', 'Decisions', 'Evidence'],
     secondCaption:
-      'Hyperion accompanies chat; it does not replace the model or do its work. It gives you a shared place from which to guide it.',
-    three: 'A pause need not erase the path.',
+      'Hyperion accompanies chat: it does not replace the model or invent capability. It provides shared memory for real work.',
+    three: 'A chat can end. The context need not disappear.',
     before: '01 · Review',
     after: '02 · Resume',
     draft: 'Workshop draft',
@@ -118,7 +113,7 @@ const copy = {
     handoff:
       'After your approval, the active agent reads the state and prepares the final version.',
     thirdCaption:
-      'You can return to chat with the workflow continuation. The decision and draft remain recorded; you need not explain everything agreed again. The deliverable is a document: no invitations are sent.',
+      'You can return to chat with the same workflow. The decision and draft remain recorded; you need not reconstruct everything agreed. The deliverable is a document: no invitations are sent.',
   },
 };
 const c = computed(() => copy[props.locale]);
@@ -128,7 +123,6 @@ const c = computed(() => copy[props.locale]);
   <div class="landscape-story">
     <section aria-labelledby="ls-conversation">
       <h2 id="ls-conversation">{{ c.one }}</h2>
-      <p class="ls-intro">{{ c.intro }}</p>
       <figure class="ls-scene ls-conversation">
         <div class="ls-illustration-label">{{ c.illustration }}</div>
         <div class="ls-pair">
@@ -145,6 +139,7 @@ const c = computed(() => copy[props.locale]);
             </div>
           </div>
           <div class="ls-map">
+            <span class="ls-map-orbit" aria-hidden="true"></span>
             <h3><DocIcon name="flow" />{{ c.map }}</h3>
             <div class="ls-goal">
               <strong>{{ c.goal }}</strong
@@ -177,6 +172,8 @@ const c = computed(() => copy[props.locale]);
       <h2 id="ls-relationship">{{ c.two }}</h2>
       <figure class="ls-scene ls-relationship">
         <div class="ls-illustration-label">{{ c.illustration }}</div>
+        <div class="ls-orbit ls-orbit-one" aria-hidden="true"></div>
+        <div class="ls-orbit ls-orbit-two" aria-hidden="true"></div>
         <ol class="ls-roles">
           <li>
             <div class="ls-role-symbol"><DocIcon name="user" /></div>
@@ -214,6 +211,9 @@ const c = computed(() => copy[props.locale]);
       <h2 id="ls-return">{{ c.three }}</h2>
       <figure class="ls-scene ls-return">
         <div class="ls-illustration-label">{{ c.illustration }}</div>
+        <div class="ls-continuity-line" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
         <div class="ls-chapters">
           <div class="ls-chapter">
             <h3>{{ c.before }}</h3>

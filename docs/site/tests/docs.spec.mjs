@@ -86,9 +86,9 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      'Una idea en el chat. Un trabajo a la vista.',
-      'Tú orientas. El agente trabaja. El mapa conserva.',
-      'Una pausa no tiene que borrar el recorrido.',
+      'Del chat nace la intención. Hyperion conserva el trabajo.',
+      'Chat y Hyperion tienen trabajos distintos. Juntos conservan el contexto.',
+      'El chat puede terminar. El contexto no tiene por qué desaparecer.',
       'Un registro, no una promesa de magia',
     ],
     approval: 'Mientras decides, la versión final espera.',
@@ -104,9 +104,9 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      'An idea in chat. The work in view.',
-      'You guide. The agent works. The map keeps the record.',
-      'A pause need not erase the path.',
+      'Chat starts the intent. Hyperion keeps the work.',
+      'Chat and Hyperion have different jobs. Together they keep context.',
+      'A chat can end. The context need not disappear.',
       'A record, not a promise of magic',
     ],
     approval: 'While you decide, the final version waits.',
@@ -884,7 +884,7 @@ test('birth story page and home teaser ship in both languages with static diagra
   );
   await expect(
     page.getByText(
-      'El chat es donde das forma a una idea. Hyperion es donde puedes ver y guiar el trabajo que nace de ella.',
+      'Un chat inicia una intención. Hyperion existe para que, cuando se convierta en trabajo, el objetivo, los pasos, tus decisiones y la evidencia no se pierdan.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -930,7 +930,9 @@ test('birth story page and home teaser ship in both languages with static diagra
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
-    page.getByRole('heading', { name: 'A pause need not erase the path.' }),
+    page.getByRole('heading', {
+      name: 'A chat can end. The context need not disappear.',
+    }),
   ).toBeVisible();
   await expect(page.locator('.landscape-story figure')).toHaveCount(3);
   await expect(

@@ -1,13 +1,13 @@
 ---
 title: El paisaje
-description: El chat da forma a tus ideas. Hyperion mantiene a la vista el objetivo, las decisiones y los resultados del trabajo que nace de ellas.
+description: Hyperion existe para que el trabajo que nace en un chat conserve objetivo, decisiones y evidencia.
 ---
 
 <p class="landscape-eyebrow">POR QUÉ HYPERION</p>
 
 # Un paisaje para el trabajo de tu IA
 
-El chat es donde das forma a una idea. Hyperion es donde puedes ver y guiar el trabajo que nace de ella.
+Un chat inicia una intención. Hyperion existe para que, cuando se convierta en trabajo, el objetivo, los pasos, tus decisiones y la evidencia no se pierdan.
 
 Cuando una conversación se convierte en un trabajo de varios pasos, Hyperion mantiene **objetivo, decisiones y evidencia** a la vista. Imagina preparar una propuesta de taller para tu equipo.
 
@@ -15,7 +15,7 @@ Cuando una conversación se convierte en un trabajo de varios pasos, Hyperion ma
 
 ## Un registro, no una promesa de magia
 
-Para una pregunta breve, el chat puede ser suficiente. El mapa aporta valor cuando necesitas seguir, revisar o retomar un trabajo.
+Para una pregunta breve, el chat puede bastar. Hyperion aparece cuando el trabajo necesita memoria compartida: seguirlo, revisarlo o retomarlo sin volver a explicar el contexto.
 
 No es un sandbox del agente: los permisos del entorno siguen importando. La evidencia contiene solo lo que se envía; no certifica que sea correcto. MCP no despierta cualquier sesión de chat. Retomar automáticamente requiere una conexión con esa capacidad; guardar el proceso no la crea.
 

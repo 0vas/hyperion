@@ -5,28 +5,80 @@
 .landscape-story section {
   margin: 48px 0;
 }
-.landscape-story .ls-intro {
-  max-width: 60ch;
-}
 .landscape-story .ls-scene {
+  position: relative;
+  isolation: isolate;
   margin: 24px 0 0;
-  padding: 24px;
+  padding: clamp(20px, 4vw, 34px);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 18px;
-  background: var(--vp-c-bg-soft);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 88% 8%, var(--vp-c-brand-soft), transparent 30%),
+    linear-gradient(145deg, var(--vp-c-bg-soft), var(--vp-c-bg));
   overflow-wrap: anywhere;
+  overflow: hidden;
 }
 .landscape-story .ls-illustration-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vp-c-bg) 82%, transparent);
   font-size: 12px;
   line-height: 1.5;
   color: var(--vp-c-text-2);
   margin-bottom: 24px;
 }
+.landscape-story .ls-illustration-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 4px var(--vp-c-brand-soft);
+}
 .landscape-story .ls-pair {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
   align-items: start;
+}
+.landscape-story .ls-pair::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: calc(50% - 18px);
+  top: 24px;
+  bottom: 24px;
+  width: 36px;
+  background:
+    radial-gradient(
+      circle at 50% 12%,
+      var(--vp-c-brand-1) 0 3px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      var(--vp-c-brand-1) 0 3px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 50% 88%,
+      var(--vp-c-brand-1) 0 3px,
+      transparent 4px
+    ),
+    linear-gradient(
+      90deg,
+      transparent 48%,
+      var(--vp-c-brand-1) 49% 51%,
+      transparent 52%
+    );
+  opacity: 0.5;
 }
 .landscape-story :is(.ls-pair, .ls-chapters, .ls-roles) > * {
   min-width: 0;
@@ -45,6 +97,8 @@
   height: 20px;
 }
 .landscape-story .ls-chat-message {
+  position: relative;
+  z-index: 1;
   margin: 12px 0 12px 16px;
   padding: 12px 14px;
   background: var(--vp-c-bg);
@@ -68,11 +122,24 @@
   margin: 4px 0 0;
 }
 .landscape-story .ls-map {
+  position: relative;
+  z-index: 1;
   padding: 18px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
   background: var(--vp-c-bg);
-  box-shadow: 0 6px 0 var(--vp-c-brand-soft);
+  box-shadow: 0 8px 0 var(--vp-c-brand-soft);
+  overflow: hidden;
+}
+.landscape-story .ls-map-orbit {
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 132px;
+  height: 132px;
+  border: 1px dashed var(--vp-c-brand-1);
+  border-radius: 50%;
+  opacity: 0.3;
 }
 .landscape-story .ls-map h3 {
   color: var(--vp-c-brand-1);
@@ -151,9 +218,34 @@
 }
 .landscape-story .ls-relationship {
   background:
-    linear-gradient(135deg, var(--vp-c-brand-soft), transparent), var(--vp-c-bg);
+    radial-gradient(circle at 50% 54%, var(--vp-c-brand-soft), transparent 31%),
+    linear-gradient(135deg, var(--vp-c-brand-soft), transparent 55%),
+    var(--vp-c-bg);
+}
+.landscape-story .ls-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px dashed var(--vp-c-brand-1);
+  border-radius: 50%;
+  opacity: 0.22;
+}
+.landscape-story .ls-orbit-one {
+  width: 360px;
+  height: 180px;
+  left: 50%;
+  top: 92px;
+  transform: translateX(-50%) rotate(-8deg);
+}
+.landscape-story .ls-orbit-two {
+  width: 210px;
+  height: 330px;
+  left: 50%;
+  top: 28px;
+  transform: translateX(-50%) rotate(78deg);
 }
 .landscape-story .ls-roles {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
@@ -183,6 +275,7 @@
   color: var(--vp-c-brand-1);
   margin-bottom: 18px;
   background: var(--vp-c-bg);
+  box-shadow: 0 0 0 6px var(--vp-c-bg-soft);
 }
 .landscape-story .ls-role-symbol .doc-icon {
   width: 28px;
@@ -231,12 +324,42 @@
   color: var(--vp-c-brand-1);
 }
 .landscape-story .ls-chapters {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
 }
 .landscape-story .ls-chapter h3 {
   color: var(--vp-c-brand-1);
+}
+.landscape-story .ls-continuity-line {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 96px;
+  bottom: 46px;
+  width: 1px;
+  border-left: 1px dashed var(--vp-c-brand-1);
+  opacity: 0.55;
+}
+.landscape-story .ls-continuity-line i {
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--vp-c-brand-1);
+  border-radius: 50%;
+  background: var(--vp-c-bg);
+}
+.landscape-story .ls-continuity-line i:nth-child(1) {
+  top: 4%;
+}
+.landscape-story .ls-continuity-line i:nth-child(2) {
+  top: 49%;
+}
+.landscape-story .ls-continuity-line i:nth-child(3) {
+  bottom: 4%;
 }
 .landscape-story .ls-document {
   position: relative;
@@ -345,6 +468,11 @@
   .landscape-story .ls-roles {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
+  }
+  .landscape-story .ls-pair::before,
+  .landscape-story .ls-continuity-line,
+  .landscape-story .ls-orbit {
+    display: none;
   }
   .landscape-story .ls-roles > li {
     display: grid;

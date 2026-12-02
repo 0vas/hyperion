@@ -1,13 +1,13 @@
 ---
 title: The landscape
-description: Chat shapes your ideas. Hyperion keeps the goal, decisions and results of the work that follows in view.
+description: Hyperion exists so work that starts in chat keeps its goal, decisions and evidence.
 ---
 
 <p class="landscape-eyebrow">WHY HYPERION</p>
 
 # A landscape for your AI’s work
 
-Chat is where you shape an idea. Hyperion is where you can see and guide the work that grows from it.
+A chat starts an intent. Hyperion exists so that, when it becomes work, the goal, steps, your decisions and evidence do not disappear.
 
 When a conversation becomes work with several steps, Hyperion keeps the **goal, decisions and evidence** in view. Imagine preparing a workshop proposal for your team.
 
@@ -15,7 +15,7 @@ When a conversation becomes work with several steps, Hyperion keeps the **goal, 
 
 ## A record, not a promise of magic
 
-For a short question, chat may be enough. The map adds value when you need to follow, review or resume a piece of work.
+For a short question, chat may be enough. Hyperion appears when work needs shared memory: following, reviewing or resuming it without explaining the context again.
 
 It is not an agent sandbox: environment permissions still matter. Evidence contains only what is submitted; it does not certify correctness. MCP does not wake any arbitrary chat session. Automatic resumption needs a connection with that capability; saving the process does not create one.
 
