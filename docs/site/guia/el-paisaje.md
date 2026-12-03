@@ -1,21 +1,23 @@
 ---
 title: El paisaje
-description: Cómo el chat se convirtió en la interfaz por defecto de la IA y por qué ejecutar trabajo necesita algo más.
+description: Del chat que hizo cotidiana la IA a una interfaz para seguir el trabajo que empieza a ejecutar.
 ---
 
 <p class="landscape-eyebrow">POR QUÉ HYPERION</p>
 
-# 2022 convirtió el chat en la puerta de entrada a la IA
+# Cuando la IA deja de responder y empieza a ejecutar
 
-En 2022, la IA generativa se masificó y el chat se volvió su interfaz por defecto. Era natural: una pregunta, una respuesta y otra idea. Para descubrir, aprender o redactar, el chat cambió la relación cotidiana con el software.
+En 2022, cuando ChatGPT llegó al gran público, la IA entró en la vida cotidiana como consultora. Escribías una pregunta; llegaba una respuesta; seguía otra pregunta. El hilo crecía y, al final, parecía que habías pensado algo con alguien.
 
-Funcionó tan bien que pedimos propuestas, investigaciones, revisiones y evidencia. Ahí cambió el pedido. Ya no queríamos una respuesta: encargábamos trabajo con pasos, decisiones, entrega e historia para revisar.
+Esa forma funcionó tan bien que se volvió la interfaz por defecto. Después empezamos a pedir otra cosa: revisar un proyecto, preparar un plan, dar un paso y esperar antes del siguiente. Ya no era solo consultar. La IA empezaba a ejecutar.
 
-El chat no falló. Sigue siendo el lugar para formular intención y conversar con la IA. Hyperion entra después: convierte esa intención en proceso visible. El canvas registra petición, hechos, decisiones y evidencia.
+Ahí cambia la sensación. Un chat largo deja de ser un buen mapa: cuesta ver qué está listo, qué falta y dónde hace falta una decisión humana. El chat sigue siendo ideal para consultar. Pero, cuando la IA ejecuta, ¿sigue siendo el chat la mejor interfaz? ¿Qué haría esa relación más fluida?
+
+Hyperion explora una respuesta: conservar la conversación para pensar y mostrar el trabajo como proceso visible. No pretende reemplazar al chat; le da al encargo un lugar donde sus pasos, decisiones y evidencia puedan permanecer.
 
 <LandscapeStory locale="es" />
 
-## El chat abre la puerta; Hyperion guarda el recorrido
+## Una interfaz para cuando el encargo continúa
 
 Para una pregunta breve, el chat puede bastar. Hyperion aparece cuando el encargo necesita memoria compartida: seguirlo, revisarlo o retomarlo sin reconstruir el contexto. No reemplaza al modelo ni habilita acciones por sí solo; hace explícito qué se pidió, qué ocurrió y qué sigue pendiente.
 

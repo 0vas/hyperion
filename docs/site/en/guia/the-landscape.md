@@ -1,21 +1,23 @@
 ---
 title: The landscape
-description: How chat became AI's default interface, and why executing work needs something more.
+description: From the chat that made AI everyday to an interface for work that has begun to execute.
 ---
 
 <p class="landscape-eyebrow">WHY HYPERION</p>
 
-# 2022 made chat the front door to AI
+# When AI stops answering and starts executing
 
-In 2022, generative AI became widely adopted and chat became its default interface. It was natural: a question, an answer and another idea. For discovery, learning or drafting, that conversation changed our everyday relationship with software.
+In 2022, when ChatGPT went mainstream, AI entered everyday life mostly as a consulting tool. You typed a question. An answer came back. Another question followed. The thread grew, and by the end it felt like you had thought something through with someone.
 
-It worked so well that we began asking for more: proposals, research, reviews and evidence. There the request changed. We no longer wanted an answer; we assigned work with steps, human decisions, a deliverable and a story to review.
+That form worked so well that it became the default interface. Over time we started asking for something else: review a project, draft a plan, take a step, and wait before the next one. It was no longer only advising. AI was starting to execute.
 
-Chat did not fail. It remains where intention is formed and a person talks with AI. Hyperion comes after: it turns that intention into a visible process. Its canvas does not keep another thread; it records what was requested, what happened, what a person decided and what evidence remains.
+That is when the feeling changed. A long chat stops being a good map: it gets hard to see what is done, what is missing, and where human input is needed. Chat is still ideal for consulting. But when AI executes, is chat still the best option? What other interface could make the interaction more fluid?
+
+Hyperion explores one answer: keep conversation for thinking and show work as a visible process. It does not aim to replace chat; it gives an assignment a place where its steps, decisions and evidence can remain.
 
 <LandscapeStory locale="en" />
 
-## Chat opens the door; Hyperion keeps the journey
+## An interface for when the assignment continues
 
 For a short question, chat may be enough. Hyperion appears when an assignment needs shared memory: following, reviewing or resuming it without reconstructing context. It does not replace the model or enable actions on its own; it makes explicit what was requested, what happened and what remains pending.
 

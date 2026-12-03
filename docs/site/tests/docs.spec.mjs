@@ -86,10 +86,10 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      '1. En 2022, la IA llegó en forma de chat.',
-      '2. Con el tiempo, pedir una respuesta se volvió encargar trabajo.',
-      '3. Hyperion conserva la ejecución cuando el hilo ya no alcanza.',
-      'El chat abre la puerta; Hyperion guarda el recorrido',
+      '1. En 2022, conversar fue la manera de conocer la IA.',
+      '2. Con el tiempo, una consulta se convirtió en un encargo.',
+      '3. Hyperion explora un lugar para el trabajo que continúa.',
+      'Una interfaz para cuando el encargo continúa',
     ],
     approval: 'Mientras decides, la versión final espera.',
     limits: [
@@ -104,10 +104,10 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      '1. In 2022, AI arrived as chat.',
-      '2. Over time, asking for an answer became assigning work.',
-      '3. Hyperion preserves execution when the thread is no longer enough.',
-      'Chat opens the door; Hyperion keeps the journey',
+      '1. In 2022, conversation was how we came to know AI.',
+      '2. Over time, a question became an assignment.',
+      '3. Hyperion explores a place for work that continues.',
+      'An interface for when the assignment continues',
     ],
     approval: 'While you decide, the final version waits.',
     limits: [
@@ -329,8 +329,8 @@ test('mobile navigation and reading remain accessible in both themes', async ({
       .click();
     await expect(page.locator('h1')).toContainText(
       en
-        ? '2022 made chat the front door to AI'
-        : '2022 convirtió el chat en la puerta de entrada a la IA',
+        ? 'When AI stops answering and starts executing'
+        : 'Cuando la IA deja de responder y empieza a ejecutar',
     );
     await expect(page.locator('#VPNavScreen')).not.toBeVisible();
   }
@@ -883,11 +883,11 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Leer el paisaje', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    '2022 convirtió el chat en la puerta de entrada a la IA',
+    'Cuando la IA deja de responder y empieza a ejecutar',
   );
   await expect(
     page.getByText(
-      'En 2022, la IA generativa se masificó y el chat se volvió su interfaz por defecto. Era natural: una pregunta, una respuesta y otra idea. Para descubrir, aprender o redactar, el chat cambió la relación cotidiana con el software.',
+      'En 2022, cuando ChatGPT llegó al gran público, la IA entró en la vida cotidiana como consultora. Escribías una pregunta; llegaba una respuesta; seguía otra pregunta. El hilo crecía y, al final, parecía que habías pensado algo con alguien.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -929,14 +929,14 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Read the landscape', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    '2022 made chat the front door to AI',
+    'When AI stops answering and starts executing',
   );
   await expect(page.locator('.landscape-compare')).toHaveCount(0);
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
     page.getByRole('heading', {
-      name: '3. Hyperion preserves execution when the thread is no longer enough.',
+      name: '3. Hyperion explores a place for work that continues.',
     }),
   ).toBeVisible();
   await expect(page.locator('.landscape-story figure')).toHaveCount(3);
@@ -1083,7 +1083,7 @@ test('cinematic landing stays readable in split windows and small phones', async
       await openMobileNavigation(page);
       await page.getByRole('link', { name: 'Guía', exact: true }).click();
       await expect(page.locator('h1')).toContainText(
-        '2022 convirtió el chat en la puerta de entrada a la IA',
+        'Cuando la IA deja de responder y empieza a ejecutar',
       );
     } else {
       await page.screenshot({
