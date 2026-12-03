@@ -49,7 +49,7 @@ Las rutas muestran el avance registrado. La animación no garantiza que el agent
 
 ## Responde lo necesario
 
-La Beta publicada **2026.12.03.0421** mantiene la tarjeta de decisión de Resultado: menos padding acumulado, título ajustado al panel y opciones largas apiladas cuando falta espacio, con los iconos dentro de cada control. El contenido y las acciones siguen accesibles al desplazarte, incluso con zoom nativo de Electron al 200%. Se verificó en español e inglés, claro y oscuro, con teclado. No cambia qué confirmaciones debes responder.
+La Beta publicada **2026.12.03.0531** mantiene la tarjeta de decisión de Resultado: menos padding acumulado, título ajustado al panel y opciones largas apiladas cuando falta espacio, con los iconos dentro de cada control. El contenido y las acciones siguen accesibles al desplazarte, incluso con zoom nativo de Electron al 200%. Se verificó en español e inglés, claro y oscuro, con teclado. No cambia qué confirmaciones debes responder.
 
 Cada formulario debe tener una pregunta concreta. El agente puede usar desplegables, Sí/No, cantidades o texto según el dato. Ninguna elección debe estar aprobada por defecto. La ayuda y los detalles opcionales se despliegan cuando los necesitas.
 
