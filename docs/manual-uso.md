@@ -197,7 +197,7 @@ Los instaladores publicados son **DMG para macOS Apple Silicon** y **EXE para Wi
 
 ## Orientación, decisiones y reintentos
 
-La Beta **2026.12.02.2311** mantiene una sola tarjeta para la decisión, con menos padding y un título ajustado al ancho disponible. Las opciones largas se apilan en paneles estrechos y conservan sus iconos dentro del control. El contenido y las acciones siguen accesibles al desplazarte, también con zoom nativo de Electron al 200%. No cambian las respuestas ni la necesidad de tu confirmación.
+La Beta **2026.12.03.0421** mantiene una sola tarjeta para la decisión, con menos padding y un título ajustado al ancho disponible. Las opciones largas se apilan en paneles estrechos y conservan sus iconos dentro del control. El contenido y las acciones siguen accesibles al desplazarte, también con zoom nativo de Electron al 200%. No cambian las respuestas ni la necesidad de tu confirmación.
 
 - **Horizontal / vertical:** pulsa la flecha de dirección junto al selector de tareas, o cambia **Ajustes → Dirección**. Se conserva tu preferencia. «Vista general» muestra el proceso completo; «Enfocar paso actual» vuelve al trabajo pendiente.
 - **Compuertas:** los rombos SVG usan **+** (todas las ramas), **X** (una) y **○** (una o más). Abre **Más opciones → Colores del flujo** para ver sus reglas. Solo aparecen las compuertas que el agente incluyó en tu proceso.
