@@ -1,21 +1,21 @@
 ---
 title: The landscape
-description: The story of when a conversation stops keeping everything needed to finish an assignment.
+description: How chat became AI's default interface, and why executing work needs something more.
 ---
 
 <p class="landscape-eyebrow">WHY HYPERION</p>
 
-# When the thread stops telling the whole story
+# 2022 made chat the front door to AI
 
-Everything seemed to be in chat: the request, a draft, revisions and a “yes.” Days later, returning to the assignment, the thread cannot answer: what was decided, what changed and what remains?
+In 2022, generative AI became widely adopted and chat became its default interface. It was natural: a question, an answer and another idea. For discovery, learning or drafting, that conversation changed our everyday relationship with software.
 
-It was not a model failure or a war against chat. For years, chat was the perfect consultant for thinking, asking and exploring. The break appears when a question becomes an assignment: there are steps, a deliverable, a human decision or evidence to review. The thread preserves words, not necessarily the work.
+It worked so well that we began asking for more: proposals, research, reviews and evidence. There the request changed. We no longer wanted an answer; we assigned work with steps, human decisions, a deliverable and a story to review.
 
-Hyperion exists for that change of role. Chat still opens the conversation; the canvas preserves the story of its execution. The journey below tells it through a workshop proposal for your team.
+Chat did not fail. It remains where intention is formed and a person talks with AI. Hyperion comes after: it turns that intention into a visible process. Its canvas does not keep another thread; it records what was requested, what happened, what a person decided and what evidence remains.
 
 <LandscapeStory locale="en" />
 
-## A conversation does not disappear: it finds its place
+## Chat opens the door; Hyperion keeps the journey
 
 For a short question, chat may be enough. Hyperion appears when an assignment needs shared memory: following, reviewing or resuming it without reconstructing context. It does not replace the model or enable actions on its own; it makes explicit what was requested, what happened and what remains pending.
 

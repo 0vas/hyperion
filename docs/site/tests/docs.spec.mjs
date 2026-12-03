@@ -86,10 +86,10 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      '1. Primero, una consulta.',
-      '2. Después, el encargo revela la grieta.',
-      '3. Al decidir, alguien puede volver sin empezar de cero.',
-      'Una conversación no desaparece: encuentra un lugar',
+      '1. En 2022, la IA llegó en forma de chat.',
+      '2. Con el tiempo, pedir una respuesta se volvió encargar trabajo.',
+      '3. Hyperion conserva la ejecución cuando el hilo ya no alcanza.',
+      'El chat abre la puerta; Hyperion guarda el recorrido',
     ],
     approval: 'Mientras decides, la versión final espera.',
     limits: [
@@ -104,10 +104,10 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      '1. First, a question.',
-      '2. Then the assignment exposes the break.',
-      '3. Once someone decides, work can return without starting over.',
-      'A conversation does not disappear: it finds its place',
+      '1. In 2022, AI arrived as chat.',
+      '2. Over time, asking for an answer became assigning work.',
+      '3. Hyperion preserves execution when the thread is no longer enough.',
+      'Chat opens the door; Hyperion keeps the journey',
     ],
     approval: 'While you decide, the final version waits.',
     limits: [
@@ -329,8 +329,8 @@ test('mobile navigation and reading remain accessible in both themes', async ({
       .click();
     await expect(page.locator('h1')).toContainText(
       en
-        ? 'When the thread stops telling the whole story'
-        : 'Cuando el hilo ya no cuenta toda la historia',
+        ? '2022 made chat the front door to AI'
+        : '2022 convirtió el chat en la puerta de entrada a la IA',
     );
     await expect(page.locator('#VPNavScreen')).not.toBeVisible();
   }
@@ -883,11 +883,11 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Leer el paisaje', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    'Cuando el hilo ya no cuenta toda la historia',
+    '2022 convirtió el chat en la puerta de entrada a la IA',
   );
   await expect(
     page.getByText(
-      'Todo parecía estar en el chat: la petición, un borrador, ajustes y un “sí”. Días después, al volver al encargo, el hilo no responde: ¿qué se decidió, qué cambió y qué falta?',
+      'En 2022, la IA generativa se masificó y el chat se volvió su interfaz por defecto. Era natural: una pregunta, una respuesta y otra idea. Para descubrir, aprender o redactar, el chat cambió la relación cotidiana con el software.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -929,14 +929,14 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Read the landscape', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    'When the thread stops telling the whole story',
+    '2022 made chat the front door to AI',
   );
   await expect(page.locator('.landscape-compare')).toHaveCount(0);
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
     page.getByRole('heading', {
-      name: '3. Once someone decides, work can return without starting over.',
+      name: '3. Hyperion preserves execution when the thread is no longer enough.',
     }),
   ).toBeVisible();
   await expect(page.locator('.landscape-story figure')).toHaveCount(3);
@@ -1083,7 +1083,7 @@ test('cinematic landing stays readable in split windows and small phones', async
       await openMobileNavigation(page);
       await page.getByRole('link', { name: 'Guía', exact: true }).click();
       await expect(page.locator('h1')).toContainText(
-        'Cuando el hilo ya no cuenta toda la historia',
+        '2022 convirtió el chat en la puerta de entrada a la IA',
       );
     } else {
       await page.screenshot({

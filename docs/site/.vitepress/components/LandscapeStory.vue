@@ -5,39 +5,39 @@ const props = defineProps<{ locale: 'es' | 'en' }>();
 const copy = {
   es: {
     illustration: 'Ilustración · del chat al trabajo compartido',
-    route: 'La historia en cuatro momentos',
+    route: 'De la conversación al proceso, en cuatro momentos',
     timeline: [
-      { number: '01', label: 'El hilo', detail: 'Consulta' },
-      { number: '02', label: 'La grieta', detail: 'Encargo' },
-      { number: '03', label: 'La memoria', detail: 'Canvas' },
-      { number: '04', label: 'El regreso', detail: 'Evidencia' },
+      { number: '2022', label: 'La llegada', detail: 'Chat' },
+      { number: '02', label: 'La costumbre', detail: 'Predeterminado' },
+      { number: '03', label: 'El límite', detail: 'Encargo' },
+      { number: '04', label: 'El proceso', detail: 'Evidencia' },
     ],
-    evolution: 'El recuerdo que vuelve',
+    evolution: 'La historia de una interfaz',
     evolutionLead:
-      'Días después vuelves al hilo. Hay ideas, versiones y un “sí”, pero falta la historia: qué se decidió, qué cambió y qué sigue.',
+      'El chat fue la puerta a la IA. El límite aparece al usar el hilo como lugar donde también debería vivir el trabajo.',
     evolutionSteps: [
       {
-        number: 'Antes',
-        title: 'El chat era el consultor',
-        body: 'Preguntabas, explorabas y recibías una respuesta. El hilo guardaba la conversación; bastaba mientras no hubiera trabajo que seguir.',
+        number: '2022',
+        title: 'La IA llegó como conversación',
+        body: 'Una caja de mensaje hizo cercana la IA: preguntar, responder y explorar. El chat resolvía el trabajo de pensar.',
       },
       {
-        number: 'La grieta',
-        title: 'La consulta se volvió encargo',
-        body: 'Aparecieron un borrador, una persona que debía decidir y una entrega que no podía depender de recordar el chat.',
+        number: 'La costumbre',
+        title: 'El chat se volvió la interfaz por defecto',
+        body: 'Como servía para tanto, pedimos propuestas, revisiones e investigaciones en el mismo hilo.',
       },
       {
-        number: 'Después',
-        title: 'El trabajo adquirió memoria',
-        body: 'Hyperion hace visibles objetivo, ruta, decisión y evidencia para que la historia continúe.',
+        number: 'El cambio',
+        title: 'Una tarea dejó de ser solo conversación',
+        body: 'Cuando hay pasos, una decisión o una entrega, el equipo necesita memoria compartida. Ahí empieza Hyperion.',
       },
     ],
     chapters: [
-      'Capítulo 01 · El hilo abre la historia',
-      'Capítulo 02 · El encargo pide una ruta',
-      'Capítulo 03 · Alguien puede volver',
+      'Capítulo 01 · La interfaz por defecto',
+      'Capítulo 02 · El trabajo excede el hilo',
+      'Capítulo 03 · El proceso conserva la historia',
     ],
-    one: '1. Primero, una consulta.',
+    one: '1. En 2022, la IA llegó en forma de chat.',
     chat: 'En tu chat',
     you: 'Tú',
     agent: 'Agente',
@@ -61,8 +61,8 @@ const copy = {
       'Agente · espera tu aprobación',
     ],
     firstCaption:
-      'La historia empieza donde debe: en el chat. Una respuesta útil todavía no es una instrucción durable.',
-    two: '2. Después, el encargo revela la grieta.',
+      'El chat abre la historia. Pero una respuesta útil aún no es trabajo que un equipo pueda seguir.',
+    two: '2. Con el tiempo, pedir una respuesta se volvió encargar trabajo.',
     personRole: 'Decides lo que no se puede delegar.',
     agentRole:
       'Hace el trabajo y cuenta lo ocurrido sin confundir una respuesta con prueba.',
@@ -71,8 +71,8 @@ const copy = {
     report: 'Resultados y hechos',
     record: ['Objetivo', 'Pasos', 'Decisiones', 'Evidencia'],
     secondCaption:
-      'Hyperion no sustituye al chat ni crea capacidades. Da al encargo una memoria compartida y un lugar para volver.',
-    three: '3. Al decidir, alguien puede volver sin empezar de cero.',
+      'Hyperion no sustituye al chat ni crea capacidades. Separa conversación, ejecución y decisión para conservar memoria compartida.',
+    three: '3. Hyperion conserva la ejecución cuando el hilo ya no alcanza.',
     before: '01 · El punto de espera',
     after: '02 · La historia continúa',
     draft: 'Borrador del taller',
@@ -92,43 +92,43 @@ const copy = {
     handoff:
       'Después de tu aprobación, el agente activo lee el estado y prepara la versión final.',
     thirdCaption:
-      'Puedes volver al chat con el mismo flujo. La decisión y el borrador siguen registrados; no tienes que reconstruir todo lo acordado. El entregable es un documento: no se envía ninguna invitación.',
+      'Puedes volver al chat con el mismo flujo sin recordar el hilo entero. Decisión y borrador quedan registrados; el entregable es un documento, no una invitación.',
   },
   en: {
     illustration: 'Illustration · from chat to shared work',
-    route: 'The story in four moments',
+    route: 'From conversation to process, in four moments',
     timeline: [
-      { number: '01', label: 'The thread', detail: 'Question' },
-      { number: '02', label: 'The break', detail: 'Assignment' },
-      { number: '03', label: 'Memory', detail: 'Canvas' },
-      { number: '04', label: 'The return', detail: 'Evidence' },
+      { number: '2022', label: 'Arrival', detail: 'Chat' },
+      { number: '02', label: 'The habit', detail: 'Default' },
+      { number: '03', label: 'The limit', detail: 'Assignment' },
+      { number: '04', label: 'The process', detail: 'Evidence' },
     ],
-    evolution: 'The memory that returns',
+    evolution: 'The history of an interface',
     evolutionLead:
-      'Days later you return to the thread. There are ideas, versions and a “yes,” but the story is missing: what was decided, what changed and what comes next.',
+      'Chat was the door into AI. The limit appears when we use the thread as though work should also live there.',
     evolutionSteps: [
       {
-        number: 'Before',
-        title: 'Chat was the consultant',
-        body: 'You asked, explored and received an answer. The thread held the conversation; that was enough before there was work to follow.',
+        number: '2022',
+        title: 'AI arrived as conversation',
+        body: 'A message box made AI feel close: ask, answer and explore. Chat handled the work of thinking.',
       },
       {
-        number: 'The break',
-        title: 'The question became an assignment',
-        body: 'A draft appeared, someone needed to decide and a deliverable could not depend on remembering the chat.',
+        number: 'The habit',
+        title: 'Chat became the default interface',
+        body: 'Because it worked for so much, we asked for proposals, reviews and research in the same thread.',
       },
       {
-        number: 'After',
-        title: 'Work acquired memory',
-        body: 'Hyperion makes goal, route, decision and evidence visible so the story can continue.',
+        number: 'The change',
+        title: 'A task became more than conversation',
+        body: 'When work has steps, a decision or a deliverable, a team needs shared memory. That is where Hyperion begins.',
       },
     ],
     chapters: [
-      'Chapter 01 · The thread opens the story',
-      'Chapter 02 · The assignment needs a route',
-      'Chapter 03 · Someone can return',
+      'Chapter 01 · The default interface',
+      'Chapter 02 · Work exceeds the thread',
+      'Chapter 03 · Process keeps the story',
     ],
-    one: '1. First, a question.',
+    one: '1. In 2022, AI arrived as chat.',
     chat: 'In your chat',
     you: 'You',
     agent: 'Agent',
@@ -152,8 +152,8 @@ const copy = {
       'Agent · awaits your approval',
     ],
     firstCaption:
-      'The story starts where it should: in chat. A useful answer is not yet a durable instruction.',
-    two: '2. Then the assignment exposes the break.',
+      'Chat opens the story. But a useful answer is not yet work a team can follow.',
+    two: '2. Over time, asking for an answer became assigning work.',
     personRole: 'You decide what cannot be delegated.',
     agentRole:
       'Does the work and reports what happened without turning a reply into proof.',
@@ -162,8 +162,9 @@ const copy = {
     report: 'Results and facts',
     record: ['Goal', 'Steps', 'Decisions', 'Evidence'],
     secondCaption:
-      'Hyperion does not replace chat or invent capability. It gives an assignment shared memory and somewhere to return to.',
-    three: '3. Once someone decides, work can return without starting over.',
+      'Hyperion does not replace chat or invent capability. It separates conversation, execution and decision to keep shared memory.',
+    three:
+      '3. Hyperion preserves execution when the thread is no longer enough.',
     before: '01 · The waiting point',
     after: '02 · The story continues',
     draft: 'Workshop draft',
@@ -179,7 +180,7 @@ const copy = {
     handoff:
       'After your approval, the active agent reads the state and prepares the final version.',
     thirdCaption:
-      'You can return to chat with the same workflow. The decision and draft remain recorded; you need not reconstruct everything agreed. The deliverable is a document: no invitations are sent.',
+      'You can return to chat with the same workflow without remembering the whole thread. The decision and draft remain recorded; the deliverable is a document, not an invitation.',
   },
 };
 const c = computed(() => copy[props.locale]);
@@ -191,7 +192,7 @@ const c = computed(() => copy[props.locale]);
       <li
         v-for="(moment, index) in c.timeline"
         :key="moment.number"
-        :class="{ 'is-current': index === 1 }"
+        :class="{ 'is-current': index === 3 }"
       >
         <span>{{ moment.number }}</span>
         <strong>{{ moment.label }}</strong>

@@ -1,21 +1,21 @@
 ---
 title: El paisaje
-description: La historia de cuándo una conversación deja de guardar todo lo necesario para terminar un encargo.
+description: Cómo el chat se convirtió en la interfaz por defecto de la IA y por qué ejecutar trabajo necesita algo más.
 ---
 
 <p class="landscape-eyebrow">POR QUÉ HYPERION</p>
 
-# Cuando el hilo ya no cuenta toda la historia
+# 2022 convirtió el chat en la puerta de entrada a la IA
 
-Todo parecía estar en el chat: la petición, un borrador, ajustes y un “sí”. Días después, al volver al encargo, el hilo no responde: ¿qué se decidió, qué cambió y qué falta?
+En 2022, la IA generativa se masificó y el chat se volvió su interfaz por defecto. Era natural: una pregunta, una respuesta y otra idea. Para descubrir, aprender o redactar, el chat cambió la relación cotidiana con el software.
 
-No fue un fallo del modelo ni una guerra contra el chat. Durante años fue el consultor perfecto para pensar, preguntar y explorar. La grieta aparece cuando la consulta se vuelve un encargo: hay pasos, entrega, decisión humana o evidencia que revisar. El hilo conserva palabras, no necesariamente trabajo.
+Funcionó tan bien que pedimos propuestas, investigaciones, revisiones y evidencia. Ahí cambió el pedido. Ya no queríamos una respuesta: encargábamos trabajo con pasos, decisiones, entrega e historia para revisar.
 
-Hyperion nace para ese cambio de papel. El chat sigue abriendo la conversación; el canvas conserva la historia de su ejecución. El recorrido siguiente lo cuenta con una propuesta de taller para tu equipo.
+El chat no falló. Sigue siendo el lugar para formular intención y conversar con la IA. Hyperion entra después: convierte esa intención en proceso visible. El canvas registra petición, hechos, decisiones y evidencia.
 
 <LandscapeStory locale="es" />
 
-## Una conversación no desaparece: encuentra un lugar
+## El chat abre la puerta; Hyperion guarda el recorrido
 
 Para una pregunta breve, el chat puede bastar. Hyperion aparece cuando el encargo necesita memoria compartida: seguirlo, revisarlo o retomarlo sin reconstruir el contexto. No reemplaza al modelo ni habilita acciones por sí solo; hace explícito qué se pidió, qué ocurrió y qué sigue pendiente.
 
