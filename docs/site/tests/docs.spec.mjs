@@ -86,10 +86,10 @@ for (const guide of [
     locale: 'es',
     path: 'guia/el-paisaje',
     headings: [
-      '1. Empieza con la petición real, en el chat.',
-      '2. Convierte la petición en una ruta que puedes ver.',
-      '3. Pausa para la decisión humana y retoma desde el registro.',
-      'Un ejecutor con límites claros',
+      '1. Primero, una consulta.',
+      '2. Después, el encargo revela la grieta.',
+      '3. Al decidir, alguien puede volver sin empezar de cero.',
+      'Una conversación no desaparece: encuentra un lugar',
     ],
     approval: 'Mientras decides, la versión final espera.',
     limits: [
@@ -104,10 +104,10 @@ for (const guide of [
     locale: 'en',
     path: 'en/guia/the-landscape',
     headings: [
-      '1. Start with the real request, in chat.',
-      '2. Turn the request into a path you can see.',
-      '3. Pause for the human choice, then resume from the record.',
-      'An executor with clear limits',
+      '1. First, a question.',
+      '2. Then the assignment exposes the break.',
+      '3. Once someone decides, work can return without starting over.',
+      'A conversation does not disappear: it finds its place',
     ],
     approval: 'While you decide, the final version waits.',
     limits: [
@@ -329,8 +329,8 @@ test('mobile navigation and reading remain accessible in both themes', async ({
       .click();
     await expect(page.locator('h1')).toContainText(
       en
-        ? 'When conversation stops being enough'
-        : 'Cuando conversar deja de ser suficiente',
+        ? 'When the thread stops telling the whole story'
+        : 'Cuando el hilo ya no cuenta toda la historia',
     );
     await expect(page.locator('#VPNavScreen')).not.toBeVisible();
   }
@@ -883,11 +883,11 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Leer el paisaje', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    'Cuando conversar deja de ser suficiente',
+    'Cuando el hilo ya no cuenta toda la historia',
   );
   await expect(
     page.getByText(
-      'Un chat inicia una intención y es excelente para pensar, preguntar y explorar. Hyperion existe para el momento en que esa conversación se convierte en trabajo: una entrega, pasos que deben ocurrir, una decisión humana o evidencia que alguien tendrá que revisar.',
+      'Todo parecía estar en el chat: la petición, un borrador, ajustes y un “sí”. Días después, al volver al encargo, el hilo no responde: ¿qué se decidió, qué cambió y qué falta?',
       { exact: true },
     ),
   ).toBeVisible();
@@ -929,14 +929,14 @@ test('birth story page and home teaser ship in both languages with static diagra
     .getByRole('link', { name: 'Read the landscape', exact: true })
     .click();
   await expect(page.locator('h1')).toContainText(
-    'When conversation stops being enough',
+    'When the thread stops telling the whole story',
   );
   await expect(page.locator('.landscape-compare')).toHaveCount(0);
   await expect(page.locator('.scanner-stage')).toHaveCount(0);
   await expect(page.getByText(/Distill|Kessler/i)).toHaveCount(0);
   await expect(
     page.getByRole('heading', {
-      name: '3. Pause for the human choice, then resume from the record.',
+      name: '3. Once someone decides, work can return without starting over.',
     }),
   ).toBeVisible();
   await expect(page.locator('.landscape-story figure')).toHaveCount(3);
@@ -1083,7 +1083,7 @@ test('cinematic landing stays readable in split windows and small phones', async
       await openMobileNavigation(page);
       await page.getByRole('link', { name: 'Guía', exact: true }).click();
       await expect(page.locator('h1')).toContainText(
-        'Cuando conversar deja de ser suficiente',
+        'Cuando el hilo ya no cuenta toda la historia',
       );
     } else {
       await page.screenshot({

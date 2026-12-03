@@ -1,21 +1,23 @@
 ---
 title: The landscape
-description: Hyperion exists so work that starts in chat keeps its goal, decisions and evidence.
+description: The story of when a conversation stops keeping everything needed to finish an assignment.
 ---
 
 <p class="landscape-eyebrow">WHY HYPERION</p>
 
-# When conversation stops being enough
+# When the thread stops telling the whole story
 
-A chat starts an intent and is excellent for thinking, asking and exploring. Hyperion exists for the moment that conversation becomes work: a deliverable, steps that must happen, a human decision or evidence someone will need to review.
+Everything seemed to be in chat: the request, a draft, revisions and a “yes.” Days later, returning to the assignment, the thread cannot answer: what was decided, what changed and what remains?
 
-This is not a war against chat. It is a change of role: chat is the consultant and entry point; the Hyperion canvas becomes the place to govern execution. The story follows that transition with a workshop proposal for your team.
+It was not a model failure or a war against chat. For years, chat was the perfect consultant for thinking, asking and exploring. The break appears when a question becomes an assignment: there are steps, a deliverable, a human decision or evidence to review. The thread preserves words, not necessarily the work.
+
+Hyperion exists for that change of role. Chat still opens the conversation; the canvas preserves the story of its execution. The journey below tells it through a workshop proposal for your team.
 
 <LandscapeStory locale="en" />
 
-## An executor with clear limits
+## A conversation does not disappear: it finds its place
 
-For a short question, chat may be enough. Hyperion appears when work needs shared memory: following, reviewing or resuming it without reconstructing context. It does not replace the model or enable actions on its own; it makes explicit what was requested, what happened and what remains pending.
+For a short question, chat may be enough. Hyperion appears when an assignment needs shared memory: following, reviewing or resuming it without reconstructing context. It does not replace the model or enable actions on its own; it makes explicit what was requested, what happened and what remains pending.
 
 It is not an agent sandbox: environment permissions still matter. Evidence contains only what is submitted; it does not certify correctness. MCP does not wake any arbitrary chat session. Automatic resumption needs a connection with that capability; saving the process does not create one.
 
