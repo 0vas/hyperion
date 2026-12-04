@@ -101,7 +101,7 @@ MCP is an optional alternative to the portable skill. After `npm ci`, configure 
 npm run hyperion -- setup codex  # or claude / cursor
 ```
 
-The adapter starts Hyperion locally on demand. Reload MCP tools or start a new client session. No hand-written connection JSON is required. [Setup and manual alternatives](docs/conexion.md).
+Loading the adapter only exposes its tools; it does not start Hyperion or take over an unrelated chat. Hyperion starts locally on the first `hyperion_*` call, which the host should make only after the user explicitly asks to use Hyperion. Reload MCP tools or start a new client session. No hand-written connection JSON is required. [Setup and manual alternatives](docs/conexion.md).
 
 The CLI works immediately from an existing Codex conversation with local shell access:
 

@@ -108,7 +108,7 @@ export async function setupDesktopClient(id: string, options: Options = {}) {
   const generated = generateConnection(
     id === 'claude-desktop' ? 'claude' : id,
     directory,
-    true,
+    false,
     options.url,
   );
   const { type: _type, ...server } = generated.config.mcpServers.hyperion;

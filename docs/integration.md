@@ -128,7 +128,7 @@ Independent ready steps may be active together. Only do this when the underlying
 
 ## MCP stdio
 
-Recommended: `npm run hyperion -- setup codex` (or `claude` / `cursor`) configures the adapter and local startup on demand. Reload tools or open a new client session. For structured gateways, typed outputs and public traces, follow the [process contract](process-contract.md).
+Recommended: `npm run hyperion -- setup codex` (or `claude` / `cursor`) configures a passive adapter. Loading MCP tools does not start Hyperion or alter an unrelated chat; the local service starts only when the host invokes a `hyperion_*` tool after the user explicitly asks to use Hyperion. Reload tools or open a new client session. For structured gateways, typed outputs and public traces, follow the [process contract](process-contract.md).
 
 Manual alternative: build and start the HTTP server first. Run `npm run hyperion -- connect CLIENT_ID` to register an identity and generate an absolute-path MCP configuration without credentials. Register the adapter in a compatible MCP client:
 
@@ -176,7 +176,7 @@ Create/step tools require `commandId`. Reuse it when retrying a transport reques
 
 ## What connection diagnostics establish
 
-The human-only connection inventory separates saved configuration from an owned-file preflight. Configured means the entry matches the expected connection. The file check only indicates whether Hyperion can open this installation's executable and launcher as regular files for reading. Inspection does not register credentials or create exports; explicit setup still does. Missing files and permission failures have distinct results; an unknown result does not prove failure. These diagnostics ship in Preview `2026.11.20.1708`.
+The human-only connection inventory separates saved configuration from an owned-file preflight. Configured means the entry matches the expected connection. The file check only indicates whether Hyperion can open this installation's executable and passive MCP adapter as regular files for reading. Inspection does not register credentials or create exports; explicit setup still does. Missing files and permission failures have distinct results; an unknown result does not prove failure.
 
 The check does not execute saved commands, start MCP, read logs or confirm that Claude loaded tools. MCP initialization and a tool call remain not checked; tools in the current chat remain unknown. Claude Desktop's bundled-runtime connection does not require Claude Code or a separately installed Node. If tools remain absent after restarting, inspect the actual Hyperion server status in Claude and the configuration location opened by Claude's own Edit Config. Use only a short sanitized startup error when needed; do not share credentials or full logs. Do not infer account-plan restrictions from missing tools alone. Recheck after correcting a confirmed installation problem; reinstall/update is a separate human action.
 

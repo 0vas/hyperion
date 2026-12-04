@@ -13,14 +13,18 @@ test('Desktop MCP exposes agent operations while engine roles, revisions and rec
   const store = new Store(':memory:');
   const app = createApp({
     store,
-    agentToken: 'agent-token',
-    humanToken: 'human-token',
+    agentToken: 'a'.repeat(64),
+    humanToken: 'h'.repeat(64),
     agentId: 'codex',
   });
   const url = await app.listen(0);
   writeFileSync(
     join(directory, 'credentials.json'),
-    JSON.stringify({ agentToken: 'agent-token', agentId: 'codex' }),
+    JSON.stringify({
+      agentToken: 'a'.repeat(64),
+      humanToken: 'h'.repeat(64),
+      agentId: 'codex',
+    }),
   );
   const client = new Client({
     name: 'interactive-policy-test',
@@ -183,7 +187,7 @@ test('Desktop MCP exposes agent operations while engine roles, revisions and rec
       const response = await fetch(`${url}/api/runs/${body.id}/commands`, {
         method: 'POST',
         headers: {
-          authorization: 'Bearer agent-token',
+          authorization: `Bearer ${'a'.repeat(64)}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({ type, commandId: `denied-${type}` }),

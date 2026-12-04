@@ -152,7 +152,7 @@ test('refresh replaces same-install conflict with backup and leaves foreign/miss
       inspectDesktopClient('antigravity', options).status,
       'missing',
     );
-    assert.match(readFileSync(cursorFile, 'utf8'), /mcp-launcher\.js/);
+    assert.match(readFileSync(cursorFile, 'utf8'), /mcp\.js/);
     assert.match(readFileSync(foreign, 'utf8'), /npx/);
 
     const inventory = inspectDesktopConnections(options);

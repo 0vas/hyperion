@@ -196,7 +196,7 @@ for (const locale of ['es', 'en'] as const) {
       );
       await expect(panel.locator('.connection-runtime-notice')).toHaveCount(0);
       await expect(overview.locator('time')).toHaveCount(0);
-      for (const target of ['executable', 'launcher'] as const) {
+      for (const target of ['executable', 'adapter'] as const) {
         for (const code of [
           'readable_file',
           'missing',
@@ -208,7 +208,7 @@ for (const locale of ['es', 'en'] as const) {
             scope: 'expected_mcp_files',
             checkedAt: '2026-10-19T04:00:00.000Z',
             executable: { code: 'readable_file' },
-            launcher: { code: 'readable_file' },
+            adapter: { code: 'readable_file' },
             mcpInitialization: 'not_checked',
             toolCall: 'not_checked',
             chatTools: 'unknown',
@@ -322,7 +322,7 @@ for (const locale of ['es', 'en'] as const) {
                 code: 'missing',
                 path: 'SYNTHETIC_PRIVATE_RUNTIME_PATH',
               },
-              launcher: { code: 'check_failed', error: 'SYNTHETIC_RAW_ERROR' },
+              adapter: { code: 'check_failed', error: 'SYNTHETIC_RAW_ERROR' },
               mcpInitialization: 'not_checked',
               toolCall: 'not_checked',
               chatTools: 'unknown',

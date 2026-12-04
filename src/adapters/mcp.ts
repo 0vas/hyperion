@@ -7,12 +7,25 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { openPresentation } from './desktop.js';
 import { HyperionClient } from './client.js';
+import { ensureServer } from './bootstrap.js';
 import { withHandoff } from './handoff.js';
 import { appendHarnessLog } from './harness-log.js';
 import type { Run } from '../domain/workflow.js';
 import { outputValuesSchema, traceSchema } from '../domain/contracts.js';
 import { planSchema } from '../domain/workflow.js';
-const client = new HyperionClient();
+/**
+ * An MCP host starts this process merely to discover its tools. Do not turn
+ * tool discovery into an unsolicited Hyperion service start: the user must
+ * first ask the host to invoke a hyperion_* tool.
+ */
+let serviceClient: Promise<HyperionClient> | undefined;
+function getClient() {
+  serviceClient ??= ensureServer().then(({ url }) => {
+    process.env.HYPERION_URL = url;
+    return new HyperionClient({ url });
+  });
+  return serviceClient;
+}
 const server = new McpServer(
   { name: 'hyperion', version: VERSION },
   {
@@ -25,8 +38,9 @@ const server = new McpServer(
 const output = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
 });
-const safe = (action: () => Promise<unknown>) =>
-  action()
+const safe = (action: (client: HyperionClient) => Promise<unknown>) =>
+  getClient()
+    .then(action)
     .then((value) =>
       value &&
       typeof value === 'object' &&
@@ -54,7 +68,7 @@ server.registerTool(
     },
   },
   ({ plan, commandId, parentRunId }) =>
-    safe(async () => {
+    safe(async (client) => {
       try {
         const run = await client.create(plan, commandId, parentRunId);
         return { ...run, url: client.link(run) };
@@ -85,7 +99,7 @@ server.registerTool(
     },
   },
   ({ runId, filePath, text, url, name, ...options }) =>
-    safe(async () => {
+    safe(async (client) => {
       if (
         [filePath, text, url].filter((value) => value !== undefined).length !==
         1
@@ -118,7 +132,7 @@ server.registerTool(
     annotations: { destructiveHint: false, openWorldHint: false },
   },
   ({ runId, presentation }) =>
-    safe(() => openPresentation(client, runId, presentation)),
+    safe((client) => openPresentation(client, runId, presentation)),
 );
 server.registerTool(
   'hyperion_list_runs',
@@ -127,7 +141,7 @@ server.registerTool(
     inputSchema: {},
     annotations: { readOnlyHint: true },
   },
-  () => safe(() => client.list()),
+  () => safe((client) => client.list()),
 );
 server.registerTool(
   'hyperion_get_run',
@@ -137,7 +151,7 @@ server.registerTool(
     inputSchema: { runId: z.string().uuid() },
     annotations: { readOnlyHint: true },
   },
-  ({ runId }) => safe(() => client.get(runId)),
+  ({ runId }) => safe((client) => client.get(runId)),
 );
 server.registerTool(
   'hyperion_step',
@@ -156,7 +170,7 @@ server.registerTool(
     },
   },
   ({ runId, stepId, action, message, commandId, outputs, trace, attempt }) =>
-    safe(() => {
+    safe((client) => {
       return client.command(runId, {
         type: action,
         stepId,
@@ -182,7 +196,7 @@ server.registerTool(
     },
   },
   ({ runId, plan, reason, expectedRevision, commandId }) =>
-    safe(() =>
+    safe((client) =>
       client.command(runId, {
         type: 'revise',
         plan,
@@ -205,7 +219,7 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   ({ runId, afterRevision, timeoutSeconds }) =>
-    safe(async () => {
+    safe(async (client) => {
       appendHarnessLog('wait_armed', {
         runId,
         afterRevision,
@@ -232,6 +246,6 @@ server.registerTool(
       'Persist a human-input checkpoint and end this turn ONLY when your installed connector can resume this exact session with idempotent delivery. Supply its real ID, session reference and scope. Never invent a connector or session. A saved answer enqueues one delivery; the connector starts a new turn. Without a connector use hyperion_wait. Does not pause the workflow or approve a decision.',
     inputSchema: { runId: z.string().uuid(), ...suspendSchema.shape },
   },
-  ({ runId, ...data }) => safe(() => client.suspend(runId, data)),
+  ({ runId, ...data }) => safe((client) => client.suspend(runId, data)),
 );
 await server.connect(new StdioServerTransport());

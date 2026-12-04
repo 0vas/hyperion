@@ -12,7 +12,7 @@ export type OwnedRuntimePreflight = {
   scope: 'expected_mcp_files';
   checkedAt: string;
   executable: { code: RuntimeFileCode };
-  launcher: { code: RuntimeFileCode };
+  adapter: { code: RuntimeFileCode };
   mcpInitialization: 'not_checked';
   toolCall: 'not_checked';
   chatTools: 'unknown';
@@ -65,15 +65,15 @@ export async function inspectOwnedMcpRuntime(
   io: RuntimeFileSystem = fs,
 ): Promise<OwnedRuntimePreflight> {
   const paths = ownedMcpRuntimePaths();
-  const [executable, launcher] = await Promise.all([
+  const [executable, adapter] = await Promise.all([
     inspectFile(paths.executable, io),
-    inspectFile(paths.launcher, io),
+    inspectFile(paths.adapter, io),
   ]);
   return {
     scope: 'expected_mcp_files',
     checkedAt: new Date().toISOString(),
     executable,
-    launcher,
+    adapter,
     mcpInitialization: 'not_checked',
     toolCall: 'not_checked',
     chatTools: 'unknown',

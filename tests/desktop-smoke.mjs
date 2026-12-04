@@ -178,7 +178,7 @@ test('desktop and split share one real service, decisions and agent progress', a
       connected.mcpServers.hyperion.env.HYPERION_URL,
       env.HYPERION_URL,
     );
-    assert.match(connected.mcpServers.hyperion.args[0], /mcp-launcher\.js$/);
+    assert.match(connected.mcpServers.hyperion.args[0], /mcp\.js$/);
     browser = await chromium.launch();
     const split = await browser.newPage({
       locale: 'es-ES',

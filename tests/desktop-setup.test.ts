@@ -49,7 +49,8 @@ test('desktop connects Codex, Cursor, Claude Desktop and Antigravity without ven
       assert.equal(result.configFile, file);
       const text = readFileSync(file, 'utf8');
       assert.match(text, /keep-me/);
-      assert.match(text, /mcp-launcher\.js/);
+      assert.match(text, /mcp\.js/);
+      assert.doesNotMatch(text, /mcp-launcher\.js/);
       assert.match(text, /4341/);
       assert.equal(readFileSync(result.backupFile!, 'utf8'), original);
       if (id === 'codex') assert.ok(text.startsWith(original));
@@ -196,7 +197,7 @@ test('confirmed replace overwrites a conflicting Cursor entry after backup', asy
     assert.equal(readFileSync(result.backupFile!, 'utf8'), original);
     const next = JSON.parse(readFileSync(file, 'utf8'));
     assert.equal(next.mcpServers.other.command, 'keep-me');
-    assert.match(next.mcpServers.hyperion.args[0], /mcp-launcher\.js$/);
+    assert.match(next.mcpServers.hyperion.args[0], /mcp\.js$/);
     assert.notEqual(next.mcpServers.hyperion.command, 'different');
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -221,7 +222,7 @@ test('Antigravity setup uses its global MCP path on macOS, Windows and Linux', a
       assert.equal(server.env.HYPERION_AGENT_ID, 'antigravity');
       assert.equal(server.command, process.execPath);
       assert.equal(server.type, undefined);
-      assert.match(server.args[0], /mcp-launcher\.js$/);
+      assert.match(server.args[0], /mcp\.js$/);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

@@ -26,7 +26,11 @@ test('one-command setup generates absolute launch configuration and delegates ve
       assert.equal(calls.length, 1);
       assert.equal(calls[0]!.command, id);
       assert.ok(calls[0]!.args.includes('hyperion'));
-      assert.ok(calls[0]!.args.some((arg) => arg.includes('mcp-launcher.js')));
+      assert.ok(calls[0]!.args.some((arg) => arg.includes('mcp.js')));
+      assert.ok(
+        !calls[0]!.args.some((arg) => arg.includes('mcp-launcher.js')),
+        'setup must not start Hyperion merely because a client opens a chat',
+      );
       assert.match(result.message, /reload|session/i);
     }
   } finally {
@@ -47,7 +51,7 @@ test('Cursor setup preserves other servers, is idempotent and refuses conflictin
     await setupClient('cursor', options);
     const config = JSON.parse(readFileSync(path, 'utf8'));
     assert.equal(config.mcpServers.other.command, 'keep-me');
-    assert.match(config.mcpServers.hyperion.args[0], /mcp-launcher.js$/);
+    assert.match(config.mcpServers.hyperion.args[0], /mcp\.js$/);
     config.mcpServers.hyperion.command = 'different';
     writeFileSync(path, JSON.stringify(config));
     await assert.rejects(setupClient('cursor', options), /already|conflict/i);

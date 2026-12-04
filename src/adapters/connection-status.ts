@@ -279,7 +279,7 @@ function expectedServer(
   const { type: _type, ...server } = buildMcpServer(
     agentId,
     directory,
-    true,
+    false,
     url,
   );
   return server;

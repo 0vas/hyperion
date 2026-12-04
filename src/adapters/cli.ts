@@ -73,7 +73,7 @@ try {
   if (!operation || operation === '--help') console.log(help);
   else if (operation === 'install' || (operation === 'setup' && first)) {
     const root = fileURLToPath(new URL('../../', import.meta.url));
-    if (!existsSync(resolve(root, 'dist/adapters/mcp-launcher.js'))) {
+    if (!existsSync(resolve(root, 'dist/adapters/mcp.js'))) {
       const build = spawnSync('npm', ['run', 'build'], {
         cwd: root,
         stdio: 'inherit',

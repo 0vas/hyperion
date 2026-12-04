@@ -45,16 +45,16 @@ test('human inventory reports owned-file failures without equating configuration
   const originalStat = fs.stat.bind(fs);
   const originalOpen = fs.open.bind(fs);
   const inspected: string[] = [];
-  let launcherError = 'ENOENT';
+  let adapterError = 'ENOENT';
   t.mock.method(fs, 'stat', async (path: string) => {
     inspected.push(path);
     assert.ok(
-      path === paths.executable || path === paths.launcher,
+      path === paths.executable || path === paths.adapter,
       'only owned paths may be inspected',
     );
-    if (path === paths.launcher)
+    if (path === paths.adapter)
       throw Object.assign(new Error('SYNTHETIC_PRIVATE_ERROR'), {
-        code: launcherError,
+        code: adapterError,
       });
     return originalStat(fixture);
   });
@@ -70,7 +70,7 @@ test('human inventory reports owned-file failures without equating configuration
     const { type: _type, ...entry } = buildMcpServer(
       'cursor',
       directory,
-      true,
+      false,
       url,
     );
     const configFile = join(home, '.cursor/mcp.json');
@@ -154,7 +154,7 @@ test('human inventory reports owned-file failures without equating configuration
     assert.deepEqual(preflight, {
       scope: 'expected_mcp_files',
       executable: { code: 'readable_file' },
-      launcher: { code: 'missing' },
+      adapter: { code: 'missing' },
       mcpInitialization: 'not_checked',
       toolCall: 'not_checked',
       chatTools: 'unknown',
@@ -166,12 +166,12 @@ test('human inventory reports owned-file failures without equating configuration
     );
     assert.equal(existsSync(join(directory, 'connections')), false);
 
-    launcherError = 'EIO';
+    adapterError = 'EIO';
     const repeated = await fetch(url + '/api/connections', { headers });
     assert.equal(repeated.status, 200);
     const text = await repeated.text();
     assert.equal(
-      JSON.parse(text).runtimePreflight.launcher.code,
+      JSON.parse(text).runtimePreflight.adapter.code,
       'check_failed',
     );
     assert.ok(!text.includes('SYNTHETIC_PRIVATE_ERROR'));
@@ -197,7 +197,7 @@ test('human inventory reports owned-file failures without equating configuration
       {
         ...inventory.runtimePreflight,
         checkedAt,
-        launcher: { code: 'check_failed' },
+        adapter: { code: 'check_failed' },
       },
     );
     assert.equal(
@@ -244,7 +244,7 @@ test('human inventory reports owned-file failures without equating configuration
     assert.ok(
       inspected.length > 0 &&
         inspected.every(
-          (path) => path === paths.executable || path === paths.launcher,
+          (path) => path === paths.executable || path === paths.adapter,
         ),
     );
   } finally {

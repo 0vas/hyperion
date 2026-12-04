@@ -148,7 +148,7 @@ npm run hyperion -- setup cursor
 
 `setup` resuelve las rutas de Node y del adaptador, registra la identidad y configura el cliente. Construye el adaptador si todavía no existe. Codex y Claude Code requieren su CLI instalada; Cursor recibe una entrada en su configuración local de usuario. Los demás servidores se conservan; una entrada distinta de Hyperion en Cursor se señala como conflicto.
 
-Recarga las herramientas MCP o abre una sesión nueva del cliente. Al cargar Hyperion, el adaptador inicia el servidor local si hace falta y reutiliza la instancia autenticada si ya existe. El arranque no escribe mensajes en el canal de herramientas; sus logs quedan en `.hyperion/server.log`. Los adaptadores CLI/MCP añaden diagnósticos JSONL en `.hyperion/harness.log` (rechazo de create, wait armado/expirado, conector ausente); no incluye secretos ni el plan completo. La instancia permanece disponible después de cerrar el adaptador. La actualización sustituye el servicio antiguo autenticado de la misma instalación después de respaldar SQLite; un proceso ajeno se conserva. Tras actualizar el repositorio, ejecuta `npm run build`.
+Recarga las herramientas MCP o abre una sesión nueva del cliente. Cargar Hyperion solo publica sus herramientas: no inicia el servicio ni interviene en un chat ajeno. El adaptador inicia o reutiliza la instancia autenticada únicamente al ejecutar una herramienta `hyperion_*`, que el agente debe usar solo después de que la persona pida explícitamente «Usa Hyperion». El arranque no escribe mensajes en el canal de herramientas; sus logs quedan en `.hyperion/server.log`. Los adaptadores CLI/MCP añaden diagnósticos JSONL en `.hyperion/harness.log` (rechazo de create, wait armado/expirado, conector ausente); no incluye secretos ni el plan completo. La instancia permanece disponible después de cerrar el adaptador. La actualización sustituye el servicio antiguo autenticado de la misma instalación después de respaldar SQLite; un proceso ajeno se conserva. Tras actualizar el repositorio, ejecuta `npm run build`.
 
 Luego basta con escribir en el chat:
 
@@ -216,7 +216,7 @@ Desde un checkout preparado, la alternativa es:
 npm run hyperion -- setup antigravity
 ```
 
-Ambas vías configuran `mcpServers.hyperion` en `~/.gemini/config/mcp_config.json`, con rutas absolutas y sin claves de proveedor. Conservan otros servidores, respaldan el archivo antes de modificarlo y rechazan una entrada Hyperion distinta o deshabilitada. Repetir la conexión ya configurada no cambia el archivo. El adaptador inicia o reutiliza el servicio local al cargar MCP.
+Ambas vías configuran `mcpServers.hyperion` en `~/.gemini/config/mcp_config.json`, con rutas absolutas y sin claves de proveedor. Conservan otros servidores, respaldan el archivo antes de modificarlo y rechazan una entrada Hyperion distinta o deshabilitada. Repetir la conexión ya configurada no cambia el archivo. Cargar MCP es pasivo: el servicio local se inicia o reutiliza solo cuando la persona solicita usar Hyperion y el agente invoca una herramienta `hyperion_*`.
 
 Reinicia Antigravity o recarga MCP y comprueba `hyperion_create_run` y `hyperion_get_run`. Luego pide tu objetivo en el chat. Si tu instalación usa una ubicación distinta, consulta **MCP Servers → Manage MCP Servers → View raw config** y usa la alternativa manual `npm run hyperion -- connect antigravity`, trasladando `command`, `args` y `env` del archivo generado. Esta alternativa manual requiere tener el servicio local iniciado.
 
@@ -301,7 +301,7 @@ El [contrato de procesos](process-contract.md) describe inicio/fin, las compuert
 
 ## Resolver problemas
 
-Si otro Hyperion rechaza las credenciales de esta instalación en la dirección solicitada, el lanzador MCP usa el puerto alternativo local elegido durante el arranque. No cambia la configuración guardada del cliente ni detiene la otra instancia. Esta corrección está incluida en la Preview `2026.11.20.1708`. Comprueba una llamada de lectura, como `hyperion_list_runs`: que la configuración exista o se muestre la lista de herramientas no demuestra que las llamadas funcionen en ese chat.
+Si otro Hyperion rechaza las credenciales de esta instalación en la dirección solicitada, el adaptador MCP usa el puerto alternativo local elegido durante el arranque explícito. No cambia la configuración guardada del cliente ni detiene la otra instancia. Las configuraciones antiguas que apuntan a `mcp-launcher.js` conservan el comportamiento de arranque al cargar; vuelve a ejecutar la conexión y confirma **Reemplazar…** en Desktop para migrarlas a `mcp.js` pasivo. Comprueba una llamada de lectura, como `hyperion_list_runs`: que la configuración exista o se muestre la lista de herramientas no demuestra que las llamadas funcionen en ese chat.
 
 | Problema                                         | Comprobación                                                                            |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------- |

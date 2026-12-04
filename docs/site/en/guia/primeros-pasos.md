@@ -86,7 +86,7 @@ npm run hyperion -- setup cursor
 # Alternatives: setup codex / setup claude
 ```
 
-Restart that AI tool, open a new chat and paste a request from above. Visit `http://127.0.0.1:4317` to view the canvas. This runs the code in `main`, not the older preview installer.
+Restart that AI tool and open a new chat. Loading the tools is passive: Hyperion does not start anything or intervene until you explicitly ask, for example, “Use Hyperion to…”. Then paste a request from above; the first `hyperion_*` tool call starts the service and returns the canvas. This runs the code in `main`, not the older preview installer.
 :::
 
 ## Language, version and connections

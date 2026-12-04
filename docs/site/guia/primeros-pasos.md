@@ -94,7 +94,7 @@ npm run hyperion -- setup cursor
 # Alternativas: setup codex / setup claude
 ```
 
-Reinicia esa herramienta, abre un chat nuevo y pega una de las peticiones de arriba. Abre `http://127.0.0.1:4317` para ver el canvas. Este recorrido ejecuta el código de `main`, no el instalador preview anterior.
+Reinicia esa herramienta y abre un chat nuevo. Cargar las herramientas es pasivo: Hyperion no inicia nada ni interviene hasta que escribes una petición explícita como «Usa Hyperion para…». Entonces pega una de las peticiones de arriba; el primer uso de una herramienta `hyperion_*` inicia el servicio y devuelve el canvas. Este recorrido ejecuta el código de `main`, no el instalador preview anterior.
 :::
 
 ## Idioma, versión y conexiones

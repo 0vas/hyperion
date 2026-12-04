@@ -322,7 +322,7 @@ const FILE_LABELS: Record<RuntimeFileCode, string> = {
 };
 const RUNTIME_TARGETS = [
   { key: 'executable', label: 'Ejecutable de Hyperion' },
-  { key: 'launcher', label: 'Lanzador MCP' },
+  { key: 'adapter', label: 'Adaptador MCP' },
 ] as const;
 
 function fileCode(value: string | undefined): RuntimeFileCode {

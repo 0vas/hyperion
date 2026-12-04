@@ -35,14 +35,14 @@ The session bootstrap is protected by exact Host/Origin and Fetch Metadata check
 
 `GET /api/connections` requires the human session or human bearer credential: anonymous requests return 401; agent credentials return 403 before inspection. Responses retain `Cache-Control: no-store` and the same Host/Origin checks. Inspection does not register credentials, create connection exports or change client files. Explicit `POST /api/connections/setup` accepts `{client, replace?}` and retains its existing registration, backup and conflict-confirmation behavior; its `inventory` uses the same schema as GET.
 
-Inventory retains `version`, `channel`, `serviceUrl`, `integrations` and `summary`. A row's `configured` status and `summary.configured` mean that the saved entry matches the expected configuration, not that tools are loaded. The additive `runtimePreflight` describes only this installation's generated executable and auto-start launcher:
+Inventory retains `version`, `channel`, `serviceUrl`, `integrations` and `summary`. A row's `configured` status and `summary.configured` mean that the saved entry matches the expected configuration, not that tools are loaded. The additive `runtimePreflight` describes only this installation's generated executable and passive MCP adapter:
 
 ```json
 {
   "scope": "expected_mcp_files",
   "checkedAt": "2026-10-19T04:00:00.000Z",
   "executable": { "code": "readable_file" },
-  "launcher": { "code": "missing" },
+  "adapter": { "code": "missing" },
   "mcpInitialization": "not_checked",
   "toolCall": "not_checked",
   "chatTools": "unknown"

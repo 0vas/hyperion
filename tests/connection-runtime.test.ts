@@ -26,7 +26,7 @@ test('readable owned fixture files with spaces do not claim startup or tool avai
   const paths = ownedMcpRuntimePaths();
   const fixtures = new Map([
     [paths.executable, join(home, 'Hyperion Program.exe')],
-    [paths.launcher, join(home, 'MCP launcher.js')],
+    [paths.adapter, join(home, 'MCP adapter.js')],
   ]);
   const closes: string[] = [];
   const resolveFixture = (path: string) => {
@@ -59,13 +59,13 @@ test('readable owned fixture files with spaces do not claim startup or tool avai
     assert.deepEqual(facts, {
       scope: 'expected_mcp_files',
       executable: { code: 'readable_file' },
-      launcher: { code: 'readable_file' },
+      adapter: { code: 'readable_file' },
       mcpInitialization: 'not_checked',
       toolCall: 'not_checked',
       chatTools: 'unknown',
     });
-    assert.deepEqual(closes.sort(), [paths.executable, paths.launcher].sort());
-    for (const target of ['executable', 'launcher'] as const) {
+    assert.deepEqual(closes.sort(), [paths.executable, paths.adapter].sort());
+    for (const target of ['executable', 'adapter'] as const) {
       const fixture = fixtures.get(paths[target])!;
       rmSync(fixture);
       assert.equal((await inspectOwnedMcpRuntime(io))[target].code, 'missing');
@@ -114,7 +114,7 @@ for (const stage of ['stat', 'open', 'fstat'] as const) {
         },
       });
       assert.equal(result.executable.code, expected);
-      assert.equal(result.launcher.code, expected);
+      assert.equal(result.adapter.code, expected);
       assert.equal(opens, stage === 'fstat' ? 2 : 0);
       assert.equal(closes, opens);
       assert.ok(!JSON.stringify(result).includes('SYNTHETIC_PRIVATE_ERROR'));
@@ -143,22 +143,19 @@ test('nonregular targets are never opened; descriptor changes and close failures
     },
   };
   assert.equal(
-    (await inspectOwnedMcpRuntime(io)).launcher.code,
+    (await inspectOwnedMcpRuntime(io)).adapter.code,
     'not_regular_file',
   );
   assert.equal(opens, 0);
   preOpen = regular;
   assert.equal(
-    (await inspectOwnedMcpRuntime(io)).launcher.code,
+    (await inspectOwnedMcpRuntime(io)).adapter.code,
     'not_regular_file',
   );
   assert.equal(closes, 2);
   postOpen = regular;
   failClose = true;
-  assert.equal(
-    (await inspectOwnedMcpRuntime(io)).launcher.code,
-    'check_failed',
-  );
+  assert.equal((await inspectOwnedMcpRuntime(io)).adapter.code, 'check_failed');
   assert.equal(closes, opens);
 });
 
@@ -178,6 +175,6 @@ test('unexpected thrown values remain unknown instead of being called missing', 
       },
     });
     assert.equal(result.executable.code, 'check_failed');
-    assert.equal(result.launcher.code, 'check_failed');
+    assert.equal(result.adapter.code, 'check_failed');
   }
 });

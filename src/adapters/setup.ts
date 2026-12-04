@@ -44,7 +44,9 @@ export async function setupClient(id: string, options: SetupOptions = {}) {
     throw new Error(
       'Use setup codex, claude, cursor or antigravity. Other clients can use connect CLIENT_ID.',
     );
-  const generated = generateConnection(id, options.directory, true);
+  // Register a passive MCP adapter. A host may load tool definitions for every
+  // chat, so starting Hyperion here would make an unrelated chat launch it.
+  const generated = generateConnection(id, options.directory, false);
   const server = generated.config.mcpServers.hyperion;
   const run = options.run || execute;
   if (id === 'codex')

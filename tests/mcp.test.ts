@@ -3,11 +3,20 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
+import { createServer } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createApp } from '../src/server/app.js';
 import { Store } from '../src/server/store.js';
 import { loadCredentials } from '../src/server/config.js';
+
+async function unusedLoopbackUrl() {
+  const reservation = createServer();
+  await new Promise<void>((done) => reservation.listen(0, '127.0.0.1', done));
+  const port = (reservation.address() as { port: number }).port;
+  await new Promise<void>((done) => reservation.close(() => done()));
+  return `http://127.0.0.1:${port}`;
+}
 
 for (const harness of ['codex', 'claude', 'cursor', 'antigravity']) {
   test(`Desktop MCP pins ${harness} to the active service and registers its identity`, async () => {
@@ -61,7 +70,7 @@ for (const harness of ['codex', 'claude', 'cursor', 'antigravity']) {
         name: 'hyperion_create_run',
         arguments: args,
       });
-      assert.notEqual(created.isError, true);
+      assert.notEqual(created.isError, true, JSON.stringify(created.content));
       const run = JSON.parse((created.content as { text: string }[])[0]!.text);
       assert.equal(run.coordinator, harness);
       assert.equal(run.request, request);
@@ -92,6 +101,37 @@ for (const harness of ['codex', 'claude', 'cursor', 'antigravity']) {
   });
 }
 
+test('MCP tool discovery does not start Hyperion before an explicit tool call', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'hyperion-mcp-passive-'));
+  const url = await unusedLoopbackUrl();
+  loadCredentials(directory);
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: ['--import', 'tsx', resolve('src/adapters/mcp.ts')],
+    env: {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(
+          (entry): entry is [string, string] => entry[1] !== undefined,
+        ),
+      ),
+      HYPERION_AGENT_ID: 'codex',
+      HYPERION_URL: url,
+      HYPERION_DATA_DIR: directory,
+    },
+    stderr: 'pipe',
+  });
+  const client = new Client({ name: 'hyperion-passive-test', version: '1' });
+  try {
+    await client.connect(transport);
+    assert.equal((await client.listTools()).tools.length, 9);
+    await assert.rejects(fetch(`${url}/api/health`), /fetch failed/);
+  } finally {
+    await client.close();
+    await transport.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 for (const coordinator of [
   'codex',
   'chatgpt',
@@ -103,18 +143,20 @@ for (const coordinator of [
 ])
   test(`MCP stdio respects human gates with ${coordinator} identity`, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'hyperion-mcp-'));
+    const agentToken = 'm'.repeat(64);
+    const humanToken = 'h'.repeat(64);
     const store = new Store(':memory:');
     const app = createApp({
       store,
-      agentToken: 'mcp-test-token',
-      humanToken: 'human-test-token',
+      agentToken,
+      humanToken,
       agentId: 'codex',
-      getAgentTokens: () => ({ [coordinator]: 'mcp-test-token' }),
+      getAgentTokens: () => ({ [coordinator]: agentToken }),
     });
     const url = await app.listen(0);
     writeFileSync(
       join(dir, 'credentials.json'),
-      JSON.stringify({ agentToken: 'mcp-test-token', agentId: coordinator }),
+      JSON.stringify({ agentToken, humanToken, agentId: coordinator }),
     );
     const env = Object.fromEntries(
       Object.entries(process.env).filter(
@@ -163,6 +205,7 @@ for (const coordinator of [
           },
         },
       });
+      assert.notEqual(created.isError, true, JSON.stringify(created.content));
       const run = JSON.parse((created.content as { text: string }[])[0]!.text);
       assert.match(run.url, /\?run=/);
       assert.equal(run.coordinator, coordinator);
@@ -197,7 +240,7 @@ for (const coordinator of [
       });
       for (let i = 0; i < 100; i++) {
         const response = await fetch(url + `/api/runs/${run.id}`, {
-          headers: { authorization: 'Bearer mcp-test-token' },
+          headers: { authorization: `Bearer ${agentToken}` },
         });
         if ((await response.json()).agentWaiting) break;
         await new Promise((resolve) => setTimeout(resolve, 10));
@@ -205,7 +248,7 @@ for (const coordinator of [
       const approved = await fetch(url + `/api/runs/${run.id}/commands`, {
         method: 'POST',
         headers: {
-          authorization: 'Bearer human-test-token',
+          authorization: `Bearer ${humanToken}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
@@ -257,7 +300,7 @@ for (const coordinator of [
       const resumed = await fetch(url + `/api/runs/${run.id}/commands`, {
         method: 'POST',
         headers: {
-          authorization: 'Bearer human-test-token',
+          authorization: `Bearer ${humanToken}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
