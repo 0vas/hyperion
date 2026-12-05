@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import {
   mkdtempSync,
   rmSync,
@@ -117,6 +117,14 @@ async function stopPid(pid?: number) {
   }
 }
 
+/** Drain keep-alive client sockets before Windows releases the test data folder. */
+async function closeTestServer(server: Server) {
+  server.closeAllConnections();
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
+}
+
 test('foreign or unauthenticated listener is never stopped; alternate loopback recovers', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hyperion-foreign-'));
   let authenticated = false,
@@ -183,7 +191,7 @@ test('foreign or unauthenticated listener is never stopped; alternate loopback r
     assert.equal((await fetch(url + '/api/health')).status, 200);
   } finally {
     for (const pid of started) await stopPid(pid);
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeTestServer(server);
     // Windows can retain the just-terminated server's log handle briefly.
     rmSync(dir, {
       recursive: true,
@@ -213,7 +221,7 @@ test('a responsive service under load is not mistaken for an unavailable runtime
       url,
     });
   } finally {
-    await new Promise<void>((done) => server.close(() => done()));
+    await closeTestServer(server);
     rmSync(dir, {
       recursive: true,
       force: true,
