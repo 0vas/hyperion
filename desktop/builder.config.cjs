@@ -11,6 +11,7 @@ for (const key of [
 const { build } = require('../package.json');
 const release = require('../src/release.json');
 const { releaseVersions } = require('./release-version.cjs');
+const { verifyMacDmgArtifacts } = require('./verify-macos-dmg.cjs');
 const versions = releaseVersions(release);
 const signed = Boolean(
   process.env.CSC_LINK || process.env.HYPERION_SIGN_IDENTITY,
@@ -27,8 +28,22 @@ if (
   );
 module.exports = {
   ...build,
+  // The installed harness only reads these two contracts. Site and contributor
+  // documentation stays outside the app bundle instead of adding non-runtime
+  // content to every Desktop install.
+  files: [
+    ...build.files.filter(
+      (file) => file !== 'docs/**/*' && !file.startsWith('!docs/site'),
+    ),
+    'docs/process-contract.md',
+    'docs/protocol.md',
+  ],
   buildVersion: versions.buildVersion,
   artifactName: `Hyperion-${release.version}-${'${os}'}-${'${arch}'}.${'${ext}'}`,
+  afterAllArtifactBuild: (result) =>
+    verifyMacDmgArtifacts(result.artifactPaths, {
+      requireNotarization: process.env.HYPERION_REQUIRE_NOTARIZATION === '1',
+    }),
   mac: {
     ...build.mac,
     extendInfo: { CFBundleShortVersionString: versions.shortVersion },

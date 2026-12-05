@@ -2,13 +2,13 @@
 
 Electron aloja el mismo canvas del navegador y usa el mismo servicio HTTP local autenticado. El proceso del chat conserva la ejecución: Desktop presenta decisiones y resultados. El usuario elige split/escritorio en la conversación; el adaptador `open RUN_ID desktop` lanza la instalación registrada en su primer arranque.
 
-La [Beta 2026.12.03.0550](https://github.com/0vas/hyperion/releases/tag/v2026.12.03.0550) está publicada como pre-release para macOS Apple Silicon y Windows x64. Ambos instaladores pasaron pruebas nativas de fuente y paquete sobre el mismo commit; sus tamaños y SHA-256 se verificaron antes de publicar. La app macOS tiene firma de integridad ad-hoc: no acredita Developer ID ni notarización de Apple, y Gatekeeper puede requerir **Abrir igualmente**. Windows sigue sin firma de editor. Claude autenticado sigue sin verificar.
+La [Beta 2026.12.03.0550](https://github.com/0vas/hyperion/releases/tag/v2026.12.03.0550) está publicada como pre-release para macOS Apple Silicon y Windows x64. Sus tamaños y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple. Windows sigue sin firma de editor. Claude autenticado sigue sin verificar.
 
 ## Landscape ilustrado — Beta 2026.12.03.0550
 
 La guía pública Landscape explica con ilustraciones estáticas la relación entre el chat y Hyperion: el chat inicia una intención; Hyperion conserva el objetivo, los pasos, las decisiones y la evidencia para revisarlos o retomarlos. No cambia las decisiones humanas ni los permisos.
 
-Esta release se construyó desde `fd2680219793dfde54ff2c82d4b7cf8e126cd4b8`. El [build de instaladores](https://github.com/0vas/hyperion/actions/runs/46805394834) aprobó macOS arm64 y Windows x64; la [publicación](https://github.com/0vas/hyperion/actions/runs/46807027459) verificó procedencia, tamaños y SHA-256 antes de hacer públicos los dos instaladores y el manifiesto. Se conservan las releases anteriores. No se afirma notarización para estos binarios.
+Los instaladores y su manifiesto SHA-256 están publicados en la release. Se conservan las releases anteriores. La app macOS de esta Beta está firmada con Developer ID y notarizada por Apple.
 
 ## Chat local multiharness
 

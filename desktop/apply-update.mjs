@@ -4,7 +4,6 @@ import { promisify } from 'node:util';
 import {
   access,
   constants,
-  cp,
   mkdir,
   readdir,
   rename,
@@ -52,8 +51,8 @@ async function findMountedApp(mountPoint) {
 }
 
 /**
- * Mount a verified DMG read-only, codesign-check Hyperion.app, replace this
- * process's bundle. Does not relaunch: the caller must quit first so
+ * Mount a verified DMG read-only, codesign-check Hyperion.app, then replace
+ * and re-verify this process's bundle. Does not relaunch: the caller must quit first so
  * requestSingleInstanceLock is released, then start the new binary (e.g.
  * app.relaunch()). Restores the previous bundle if replacement fails. Never
  * kills foreign processes.
@@ -103,13 +102,28 @@ export async function applyMacDmg(
     await rename(currentApp, backup);
     renamed = true;
     try {
-      await cp(incoming, currentApp, {
-        recursive: true,
-        verbatimSymlinks: true,
+      // ditto is the native macOS bundle copier: it preserves resource forks,
+      // extended attributes, symlinks and modes that a signed app bundle needs.
+      await execFile('ditto', [incoming, currentApp], {
+        timeout: 120000,
       });
+      await execFile(
+        'codesign',
+        ['--verify', '--deep', '--strict', currentApp],
+        {
+          timeout: 60000,
+        },
+      );
     } catch (error) {
-      await rename(backup, currentApp);
-      renamed = false;
+      // A failed copy can leave a partial destination; remove it before
+      // restoring the known-good bundle rather than masking the original error.
+      await rm(currentApp, { recursive: true, force: true }).catch(() => {});
+      try {
+        await rename(backup, currentApp);
+        renamed = false;
+      } catch {
+        // The finally block makes one best-effort restore attempt as well.
+      }
       throw error;
     }
     await rm(backup, { recursive: true, force: true });

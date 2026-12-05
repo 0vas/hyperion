@@ -52,13 +52,36 @@ jobs:
             metadata.channel !== 'stable',
             'Preview and Beta drafts must be GitHub prereleases; Stable drafts must not',
           );
-          appendFileSync(process.env.GITHUB_OUTPUT, `version=${metadata.version}\ntag=${tag}\nchannel=${metadata.channel}\nrelease_id=${release.id}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${metadata.version}\ntag=${tag}\nchannel=${metadata.channel}\nrelease_id=${release.id}\nbuild_sha=${run.head_sha}\n`);
           JS
       - uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.build_run }}
           github-token: ${{ github.token }}
           path: artifacts
+      - name: Require macOS notarization evidence
+        env:
+          BUILD_SHA: ${{ steps.verified.outputs.build_sha }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const evidence = JSON.parse(
+            readFileSync(
+              'artifacts/Hyperion-macos-latest/macos-distribution-evidence.json',
+              'utf8',
+            ),
+          );
+          assert.equal(evidence.schema, 1);
+          assert.equal(evidence.sourceCommit, process.env.BUILD_SHA);
+          assert.equal(
+            evidence.notarized,
+            true,
+            'Public macOS releases require a Developer ID notarized build.',
+          );
+          assert.deepEqual(evidence.verified, ['codesign', 'stapler', 'spctl']);
+          JS
       - name: Assemble native-tested installers and upload to draft
         env:
           VERSION: ${{ steps.verified.outputs.version }}

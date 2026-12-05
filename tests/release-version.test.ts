@@ -28,6 +28,9 @@ test('public CalVer, runtime, native build and package metadata stay consistent'
     `Hyperion-${VERSION}-\${os}-\${arch}.\${ext}`,
   );
   assert.equal(config.buildVersion, versions.buildVersion);
+  assert.ok(!config.files.includes('docs/**/*'));
+  assert.ok(config.files.includes('docs/process-contract.md'));
+  assert.ok(config.files.includes('docs/protocol.md'));
   for (const n of versions.buildVersion.split('.'))
     assert.ok(Number(n) <= 65535);
   assert.ok(Number(versions.buildVersion.split('.')[0]) <= 9999);

@@ -15,6 +15,9 @@ import {
   applyMacDmg,
   applyWindowsInstaller,
 } from '../desktop/apply-update.mjs';
+import dmgVerifier from '../desktop/verify-macos-dmg.cjs';
+
+const { verifyMacDmg } = dmgVerifier;
 
 test('resolveAppBundle accepts only Hyperion.app Contents/MacOS layout', () => {
   assert.equal(
@@ -26,6 +29,50 @@ test('resolveAppBundle accepts only Hyperion.app Contents/MacOS layout', () => {
     /Hyperion\.app/,
   );
   assert.throws(() => resolveAppBundle('/tmp/Hyperion'), /Hyperion\.app/);
+});
+
+test('verifyMacDmg verifies the app mounted from the final read-only DMG', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-verify-dmg-'));
+  const mount = join(root, 'mount');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(mount, 'Hyperion.app', 'Contents'), { recursive: true });
+  writeFileSync(dmg, 'dmg');
+  const calls = [];
+  try {
+    await verifyMacDmg(dmg, {
+      mountPoint: mount,
+      requireNotarization: true,
+      execFile: async (command, args) => {
+        calls.push([command, ...args]);
+        return { stdout: '' };
+      },
+    });
+    assert.ok(
+      calls.some((call) => call[0] === 'hdiutil' && call.includes('-readonly')),
+    );
+    assert.ok(
+      calls.some(
+        (call) =>
+          call[0] === 'codesign' && call.at(-1).endsWith('Hyperion.app'),
+      ),
+    );
+    assert.ok(calls.some((call) => call[0] === 'spctl'));
+    assert.ok(
+      calls.some(
+        (call) =>
+          call[0] === 'xcrun' &&
+          call[1] === 'stapler' &&
+          call[2] === 'validate' &&
+          call.at(-1).endsWith('Hyperion.app'),
+      ),
+      'notarized releases must validate the stapled ticket on the mounted app',
+    );
+    assert.ok(
+      calls.some((call) => call[0] === 'hdiutil' && call[1] === 'detach'),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('applyMacDmg mounts read-only, verifies signature, replaces bundle and restores on failure', async () => {
@@ -49,6 +96,11 @@ test('applyMacDmg mounts read-only, verifies signature, replaces bundle and rest
         if (command === 'hdiutil' && args[0] === 'attach')
           return { stdout: '' };
         if (command === 'codesign') return { stdout: '' };
+        if (command === 'ditto') {
+          mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+          writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+          return { stdout: '' };
+        }
         if (command === 'hdiutil' && args[0] === 'detach')
           return { stdout: '' };
         throw new Error(`unexpected ${command}`);
@@ -62,8 +114,62 @@ test('applyMacDmg mounts read-only, verifies signature, replaces bundle and rest
     assert.ok(calls.some((c) => c.includes('-readonly')));
     assert.ok(calls.some((c) => c[0] === 'codesign'));
     assert.ok(
+      calls.some((c) => c[0] === 'ditto'),
+      'updates must use the native macOS app-bundle copier',
+    );
+    assert.ok(
       !calls.some((c) => c[0] === 'open'),
       'applyMacDmg must not open -n while the old instance still holds the lock',
+    );
+    assert.ok(!existsSync(join(root, 'Hyperion.app.updating-backup')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyMacDmg verifies the copied bundle and restores the previous app if it fails', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-apply-verify-copy-'));
+  const mount = join(root, 'mount');
+  const current = join(root, 'Hyperion.app');
+  const incoming = join(mount, 'Hyperion.app');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+  mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+  writeFileSync(dmg, 'dmg');
+  const calls = [];
+  try {
+    await assert.rejects(
+      applyMacDmg(dmg, {
+        executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+        mountPoint: mount,
+        execFile: async (command, args) => {
+          calls.push([command, ...args]);
+          if (command === 'hdiutil') return { stdout: '' };
+          if (command === 'codesign' && args.at(-1) === current)
+            throw new Error('copied bundle failed verification');
+          if (command === 'codesign') return { stdout: '' };
+          if (command === 'ditto') {
+            mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+            writeFileSync(
+              join(current, 'Contents', 'MacOS', 'Hyperion'),
+              'new',
+            );
+            return { stdout: '' };
+          }
+          throw new Error(`unexpected ${command}`);
+        },
+      }),
+      /copied bundle failed verification/,
+    );
+    assert.ok(
+      calls.some((call) => call[0] === 'codesign' && call.at(-1) === current),
+      'the copied app must be checked before its backup is removed',
+    );
+    assert.equal(
+      readFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'utf8'),
+      'old',
     );
     assert.ok(!existsSync(join(root, 'Hyperion.app.updating-backup')));
   } finally {

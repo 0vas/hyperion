@@ -63,16 +63,37 @@ jobs:
         shell: bash
         env:
           HYPERION_EXECUTABLE: ${{ github.workspace }}/${{ matrix.executable }}
-          HYPERION_SIGNED: ${{ secrets.CSC_LINK != '' }}
+          HYPERION_NOTARIZATION_REQUIRED: ${{ inputs.notarized && 'true' || 'false' }}
         run: |
           HYPERION_BUNDLE="$(dirname "$(dirname "$(dirname "$HYPERION_EXECUTABLE")")")"
           codesign --verify --deep --strict --verbose=2 "$HYPERION_BUNDLE"
-          if [ "$HYPERION_SIGNED" = "true" ]; then
+          if [ "$HYPERION_NOTARIZATION_REQUIRED" = "true" ]; then
             xcrun stapler validate "$HYPERION_BUNDLE"
             spctl --assess --type execute --verbose=2 "$HYPERION_BUNDLE"
           else
-            echo "### macOS preview is NOT Apple-notarized; Gatekeeper can block it." >> "$GITHUB_STEP_SUMMARY"
+            echo "### macOS distribution did not require notarization; it cannot be published." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Record macOS distribution evidence
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HYPERION_NOTARIZATION_REQUIRED: ${{ inputs.notarized && 'true' || 'false' }}
+        run: |
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          const notarized = process.env.HYPERION_NOTARIZATION_REQUIRED === 'true';
+          writeFileSync(
+            'release/macos-distribution-evidence.json',
+            `${JSON.stringify({
+              schema: 1,
+              sourceCommit: process.env.GITHUB_SHA,
+              notarized,
+              verified: notarized
+                ? ['codesign', 'stapler', 'spctl']
+                : ['codesign'],
+            })}\n`,
+          );
+          JS
       - run: npm run test:desktop
         timeout-minutes: 10
         env:
@@ -85,4 +106,5 @@ jobs:
           path: |
             release/*.dmg
             release/*.exe
+            release/macos-distribution-evidence.json
           if-no-files-found: error

@@ -1646,7 +1646,7 @@ test('Claude Code happy path is documented honestly in both languages', async ({
 test('CalVer minute and macOS opening instructions remain visible in both themes, languages and narrow layouts', async ({
   page,
 }) => {
-  expect(publishedRelease.macNotarized).toBe(false);
+  expect(publishedRelease.macNotarized).toBe(true);
   for (const locale of ['', 'en/']) {
     for (const dark of [false, true]) {
       for (const width of [390, 1440]) {
@@ -1667,18 +1667,18 @@ test('CalVer minute and macOS opening instructions remain visible in both themes
         );
         await expect(downloads.locator('.download-status')).toContainText(
           locale
-            ? 'not yet notarized by Apple'
-            : 'aún no está notarizada por Apple',
-        );
-        await expect(downloads.locator('.download-status')).not.toContainText(
-          locale
             ? 'notarized with Developer ID'
             : 'notarizado con Developer ID',
         );
+        await expect(downloads.locator('.download-status')).not.toContainText(
+          locale
+            ? 'not yet notarized by Apple'
+            : 'aún no está notarizada por Apple',
+        );
         await expect(downloads.locator('.download-status')).toContainText(
           locale
-            ? 'Apple may block opening the app'
-            : 'Apple puede bloquear la apertura',
+            ? 'Gatekeeper should accept this official copy'
+            : 'Gatekeeper debería aceptar esta copia oficial',
         );
         await expect(downloads).toContainText(
           locale
