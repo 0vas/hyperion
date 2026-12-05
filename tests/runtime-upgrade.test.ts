@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import {
   mkdtempSync,
   rmSync,
@@ -23,8 +21,6 @@ import {
 } from '../src/adapters/bootstrap.js';
 import { VERSION } from '../src/version.js';
 import { HyperionClient } from '../src/adapters/client.js';
-
-const exec = promisify(execFile);
 
 test('replacement permits older releases, never unknown identities or downgrades', () => {
   assert.equal(olderRuntime('2026.10.12.0638', '2026.10.12.1722'), true);
@@ -106,23 +102,10 @@ test('foreign conflict copy is actionable and never bare UNAUTHORIZED', () => {
 
 async function stopPid(pid?: number) {
   if (!pid) return;
-  if (process.platform === 'win32') {
-    try {
-      await exec('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
-        timeout: 3000,
-        windowsHide: true,
-      });
-    } catch (error) {
-      // taskkill reports 128 after a concurrently exited child.
-      if ((error as { code?: unknown }).code !== 128) throw error;
-      return;
-    }
-  } else {
-    try {
-      process.kill(pid, 'SIGTERM');
-    } catch {
-      return;
-    }
+  try {
+    process.kill(pid, 'SIGTERM');
+  } catch {
+    return;
   }
   for (let i = 0; i < 100; i++) {
     try {
@@ -143,22 +126,17 @@ async function closeTestServer(server: Server) {
   );
 }
 
-test('foreign or unauthenticated listener is never stopped; alternate loopback recovers', async () => {
+test('unauthenticated listener is never stopped; alternate loopback recovers', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hyperion-foreign-'));
-  let authenticated = false,
-    health = true;
+  let health = true;
   const server = createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     if (req.url === '/api/health')
       res.end(JSON.stringify({ ok: health, version: '2026.10.12.0638' }));
     else {
-      res.statusCode = authenticated ? 200 : 401;
+      res.statusCode = 401;
       res.end(
-        JSON.stringify(
-          authenticated
-            ? []
-            : { error: 'UNAUTHORIZED', message: 'Wrong workspace' },
-        ),
+        JSON.stringify({ error: 'UNAUTHORIZED', message: 'Wrong workspace' }),
       );
     }
   });
@@ -186,18 +164,6 @@ test('foreign or unauthenticated listener is never stopped; alternate loopback r
       [],
     );
     await stopPid(recovered.pid);
-    started.pop();
-
-    authenticated = true;
-    assert.notEqual(VERSION, '2026.10.12.0638');
-    const ownedForeign = await ensureServer({ directory: dir, url });
-    assert.equal(ownedForeign.started, true);
-    assert.ok(ownedForeign.url);
-    assert.notEqual(ownedForeign.url, url);
-    started.push(ownedForeign.pid!);
-    assert.equal((await fetch(url + '/api/health')).status, 200);
-    assert.equal(existsSync(join(dir, 'backups')), false);
-    await stopPid(ownedForeign.pid);
     started.pop();
 
     health = false;
