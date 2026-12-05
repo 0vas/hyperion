@@ -85,7 +85,13 @@ test('startup lock serializes concurrent launchers and releases on error', async
       ),
     );
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    // Windows can retain the just-terminated server's log handle briefly.
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   }
 });
 
@@ -178,7 +184,13 @@ test('foreign or unauthenticated listener is never stopped; alternate loopback r
   } finally {
     for (const pid of started) await stopPid(pid);
     await new Promise<void>((r) => server.close(() => r()));
-    rmSync(dir, { recursive: true, force: true });
+    // Windows can retain the just-terminated server's log handle briefly.
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   }
 });
 
@@ -202,6 +214,11 @@ test('a responsive service under load is not mistaken for an unavailable runtime
     });
   } finally {
     await new Promise<void>((done) => server.close(() => done()));
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   }
 });
