@@ -14,6 +14,8 @@ Necesitas una herramienta de IA compatible y Hyperion conectado a ella. La conex
 
 [Descargar Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.03.0550).
 
+La próxima Beta **2026.12.05.1625** sigue pendiente de publicación. Hasta que estén disponibles instaladores verificados, esta página enlaza la Beta pública actual.
+
 Elige el instalador para tu equipo: `.dmg` para Mac Apple Silicon y `.exe` para Windows x64. Ábrelo e instala la aplicación. En Mac, mueve Hyperion a **Aplicaciones** antes de conectar tu IA. La app macOS de la Beta 2026.12.03.0550 está firmada con Developer ID y notarizada por Apple. Windows no tiene firma de editor.
 
 ### macOS bloquea la app

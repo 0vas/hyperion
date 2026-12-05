@@ -4,11 +4,13 @@ Electron aloja el mismo canvas del navegador y usa el mismo servicio HTTP local 
 
 La [Beta 2026.12.03.0550](https://github.com/0vas/hyperion/releases/tag/v2026.12.03.0550) está publicada como pre-release para macOS Apple Silicon y Windows x64. Sus tamaños y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple. Windows sigue sin firma de editor. Claude autenticado sigue sin verificar.
 
-## Landscape ilustrado — Beta 2026.12.03.0550
+La próxima Beta, **2026.12.05.1625 UTC**, está pendiente de publicación. Hasta que sus instaladores verificados estén disponibles, la Beta 2026.12.03.0550 sigue siendo la descarga pública actual.
 
-La guía pública Landscape explica con ilustraciones estáticas la relación entre el chat y Hyperion: el chat inicia una intención; Hyperion conserva el objetivo, los pasos, las decisiones y la evidencia para revisarlos o retomarlos. No cambia las decisiones humanas ni los permisos.
+## Landscape ilustrado — próxima Beta 2026.12.05.1625
 
-Los instaladores y su manifiesto SHA-256 están publicados en la release. Se conservan las releases anteriores. La app macOS de esta Beta está firmada con Developer ID y notarizada por Apple.
+La próxima Beta conserva la guía pública Landscape con ilustraciones estáticas de la relación entre el chat y Hyperion: el chat inicia una intención; Hyperion conserva el objetivo, los pasos, las decisiones y la evidencia para revisarlos o retomarlos. No cambia las decisiones humanas ni los permisos.
+
+Los instaladores y su manifiesto SHA-256 de la Beta publicada 2026.12.03.0550 están disponibles en su release. Se conservan las releases anteriores. Su app macOS está firmada con Developer ID y notarizada por Apple.
 
 ## Chat local multiharness
 

@@ -12,6 +12,8 @@ You need a compatible AI tool connected to Hyperion. Set up the connection once;
 
 <Downloads />
 
+The upcoming Beta **2026.12.05.1625** is still pending publication. Until verified installers are available, this page links to the current public Beta.
+
 Choose the installer for your computer. On Apple Silicon Macs, open the DMG and move Hyperion to **Applications** before connecting your AI. On Windows, open the EXE. The macOS app in Beta 2026.12.03.0550 is Developer ID signed and Apple-notarized. Windows has no publisher signature.
 
 ### macOS blocks the app
