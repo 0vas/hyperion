@@ -18,9 +18,7 @@ El perfil `bpmn-lite` admite inicio, fin y compuertas exclusivas, inclusivas y p
 
 ## Distribución actual
 
-La Beta publicada `2026.12.03.0550` ofrece macOS Apple Silicon (arm64) y Windows x64. Sus instaladores y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple; Windows no tiene firma de editor. Los [enlaces de descarga](../guia/primeros-pasos.md) corresponden a esa release publicada, no a una compilación pendiente.
-
-La próxima Beta es `2026.12.05.1625 UTC`; sigue pendiente de publicación y no es todavía una descarga disponible.
+La Beta publicada `2026.12.05.1625` ofrece macOS Apple Silicon (arm64) y Windows x64. Sus instaladores y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple; Windows no tiene firma de editor. Los [enlaces de descarga](../guia/primeros-pasos.md) corresponden a esa release publicada, no a una compilación pendiente.
 
 Las nuevas compilaciones y publicaciones incluyen solo macOS arm64 y Windows x64. Ambos deben superar las pruebas nativas y del instalador empaquetado; ya no se generan paquetes nuevos para Mac Intel. La release histórica `v0.4.0-preview.1` sí incluyó Apple Silicon, Intel y Windows; sus archivos se conservan. Las pruebas nativas no certifican una conversación real en cada cliente de IA.
 
