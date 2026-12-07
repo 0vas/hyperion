@@ -1358,9 +1358,8 @@ for (const locale of ['es', 'en'] as const) {
           );
       });
       const panel = page.getByTestId('live-chat-page');
-      await panel.getByTestId('live-chat-activity').locator('summary').click();
       const rows = panel.getByTestId('live-chat-activity-row');
-      await expect(rows.nth(0).locator(':scope > span').first()).toContainText(
+      await expect(rows.nth(0).locator('.live-chat-activity-label')).toContainText(
         locale === 'es' ? 'Consultar el flujo' : 'Read the workflow',
       );
       await expect(
@@ -1372,28 +1371,23 @@ for (const locale of ['es', 'en'] as const) {
       await expect(
         rows.nth(0).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
-      await expect(rows.nth(1).locator(':scope > span').first()).toContainText(
-        locale === 'es' ? 'Editar contenido' : 'Edit content',
-      );
-      await expect(panel.getByTestId('live-chat-activity-error')).toContainText(
+      await expect(rows.nth(1).locator('.live-chat-activity-label')).toContainText(
         locale === 'es' ? 'Editar contenido' : 'Edit content',
       );
       await expect(
         rows.nth(1).getByTestId('live-chat-activity-status'),
-      ).toContainText(locale === 'es' ? 'Falló' : 'Failed');
+      ).toContainText(locale === 'es' ? 'No se pudo completar' : 'Couldn’t complete');
+      await expect(rows.nth(1).getByText(locale === 'es' ? 'Detalles técnicos' : 'Technical details')).toBeVisible();
       await expect(
         rows.nth(1).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
       await expect(rows.nth(2)).toHaveAttribute('data-status', 'recovered');
       await expect(
         rows.nth(2).getByTestId('live-chat-activity-status'),
-      ).toContainText(locale === 'es' ? 'Recuperado' : 'Recovered');
+      ).toContainText(locale === 'es' ? 'Completado tras reintento' : 'Completed after retry');
       await expect(
         rows.nth(2).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
-      await expect(
-        panel.getByTestId('live-chat-activity-error').locator('span'),
-      ).toHaveText('Edit content');
       await expect(
         panel.getByTestId('live-chat-message-assistant').locator('p').last(),
       ).toHaveText('Read workflow\nEdit content');
@@ -1476,10 +1470,7 @@ for (const locale of ['es', 'en'] as const) {
         { type: 'turn', status: 'completed' },
       ]);
       const panel = page.getByTestId('live-chat-page');
-      await expect(panel.getByTestId('live-chat-activity')).toHaveCount(1);
-      await expect(
-        panel.getByTestId('live-chat-activity').locator('summary'),
-      ).toContainText(locale === 'es' ? '8 acciones' : '8 actions');
+      await expect(panel.getByTestId('live-chat-activity-row')).toHaveCount(8);
       await expect(
         panel.getByTestId('live-chat-message-assistant'),
       ).toHaveCount(1);
@@ -1489,14 +1480,6 @@ for (const locale of ['es', 'en'] as const) {
       await expect(
         panel.getByText('Harness action updated', { exact: true }),
       ).toHaveCount(0);
-      const summary = panel
-        .getByTestId('live-chat-activity')
-        .locator('summary');
-      await summary.focus();
-      await summary.press('Enter');
-      await expect(panel.getByTestId('live-chat-activity-row')).toHaveCount(8);
-      await expect(summary).toBeFocused();
-      await summary.press('Enter');
       await emit([
         {
           type: 'action',
@@ -1506,10 +1489,12 @@ for (const locale of ['es', 'en'] as const) {
           error: 'Artifact unavailable',
         },
       ]);
-      await expect(panel.getByTestId('live-chat-activity-error')).toContainText(
-        'Artifact unavailable',
-      );
-      await expect(panel.getByTestId('live-chat-activity-error')).toBeVisible();
+      const details = panel.getByText('Detalles técnicos').last();
+      await expect(details).toBeVisible();
+      await details.focus();
+      await details.press('Enter');
+      await expect(details).toBeFocused();
+      await expect(panel.getByText('Artifact unavailable')).toBeVisible();
       await chooseMode(page, 'Auto');
       for (const theme of ['light', 'dark'] as const) {
         await page.evaluate(

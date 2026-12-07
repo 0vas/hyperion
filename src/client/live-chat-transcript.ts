@@ -146,18 +146,18 @@ export function groupTranscript(items: ThreadMessage[]): TranscriptGroup[] {
 
 export function activityStatusLabel(status: string): string {
   const labels: Record<string, string> = {
-    requested: 'Pendiente',
+    requested: 'Pendiente de confirmar',
     succeeded: 'Completado',
     pending: 'Pendiente',
     running: 'En curso',
     in_progress: 'En curso',
     completed: 'Completado',
-    failed: 'Falló',
-    recovered: 'Recuperado',
+    failed: 'No se pudo completar',
+    recovered: 'Completado tras reintento',
     cancelled: 'Cancelado',
     canceled: 'Cancelado',
     interrupted: 'Interrumpido',
-    abandoned: 'Abandonado',
+    abandoned: 'No se pudo completar',
     unconfirmed: 'Sin confirmar',
     unknown: 'Estado no disponible',
   };
@@ -237,7 +237,7 @@ export function activityGroupStatus(
 }
 
 export function activityNeedsAttention(message: ThreadMessage): boolean {
-  return ['failed', 'abandoned', 'unconfirmed'].includes(
+  return ['failed', 'abandoned'].includes(
     message.activity?.status ?? '',
   );
 }
