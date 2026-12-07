@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  MAC_APP_SIGNATURE_TIMEOUT_MS,
   resolveAppBundle,
   applyMacDmg,
   applyWindowsInstaller,
@@ -124,6 +125,100 @@ test('applyMacDmg mounts read-only, verifies signature, replaces bundle and rest
     assert.ok(!existsSync(join(root, 'Hyperion.app.updating-backup')));
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyMacDmg allows a bounded long signature check before replacing an app', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-apply-signature-timeout-'));
+  const mount = join(root, 'mount');
+  const current = join(root, 'Hyperion.app');
+  const incoming = join(mount, 'Hyperion.app');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+  mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+  writeFileSync(dmg, 'dmg');
+  const calls = [];
+  try {
+    await applyMacDmg(dmg, {
+      executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+      mountPoint: mount,
+      execFile: async (command, args, options) => {
+        calls.push({ command, args, options });
+        if (command === 'hdiutil') return { stdout: '' };
+        if (command === 'codesign') return { stdout: '' };
+        if (command === 'ditto') {
+          mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+          writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+          return { stdout: '' };
+        }
+        throw new Error(`unexpected ${command}`);
+      },
+    });
+    assert.ok(MAC_APP_SIGNATURE_TIMEOUT_MS > 60_000);
+    assert.ok(MAC_APP_SIGNATURE_TIMEOUT_MS <= 5 * 60_000);
+    const verificationCalls = calls.filter(
+      ({ command }) => command === 'codesign',
+    );
+    assert.equal(verificationCalls.length, 2);
+    assert.ok(
+      verificationCalls.every(
+        ({ args, options }) =>
+          args.slice(0, 3).join(' ') === '--verify --deep --strict' &&
+          options.timeout === MAC_APP_SIGNATURE_TIMEOUT_MS,
+      ),
+      'both strict signature checks need the same bounded verification window',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyMacDmg fails closed when the incoming signature is rejected or times out', async () => {
+  for (const signatureError of [
+    new Error('codesign rejected the incoming app'),
+    Object.assign(new Error('codesign timed out'), { code: 'ETIMEDOUT' }),
+  ]) {
+    const root = mkdtempSync(join(tmpdir(), 'hyperion-apply-signature-fail-'));
+    const mount = join(root, 'mount');
+    const current = join(root, 'Hyperion.app');
+    const incoming = join(mount, 'Hyperion.app');
+    const dmg = join(root, 'Hyperion.dmg');
+    mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+    writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+    mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+    writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+    writeFileSync(dmg, 'dmg');
+    const calls = [];
+    try {
+      await assert.rejects(
+        applyMacDmg(dmg, {
+          executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+          mountPoint: mount,
+          execFile: async (command, args) => {
+            calls.push([command, ...args]);
+            if (command === 'hdiutil') return { stdout: '' };
+            if (command === 'codesign') throw signatureError;
+            throw new Error(`unexpected ${command}`);
+          },
+        }),
+        signatureError.code === 'ETIMEDOUT'
+          ? /firma.*agotó|signature.*timed out/i
+          : /codesign rejected the incoming app/,
+      );
+      assert.equal(
+        readFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'utf8'),
+        'old',
+      );
+      assert.ok(
+        !calls.some(([command]) => command === 'ditto'),
+        'a failed incoming signature check must happen before replacement',
+      );
+      assert.ok(!existsSync(join(root, 'Hyperion.app.updating-backup')));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 });
 

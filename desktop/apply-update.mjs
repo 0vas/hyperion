@@ -16,6 +16,12 @@ import { randomUUID } from 'node:crypto';
 
 const defaultExecFile = promisify(execFileCallback);
 
+// A notarized Electron bundle can contain enough nested frameworks that
+// `codesign --deep --strict` takes longer than a minute on a busy Mac. Keep a
+// finite upper bound: signature verification must finish before either bundle
+// is accepted or replaced.
+export const MAC_APP_SIGNATURE_TIMEOUT_MS = 5 * 60_000;
+
 /** Resolve Hyperion.app from this process's Electron executable. */
 export function resolveAppBundle(executablePath = process.execPath) {
   const macos = dirname(executablePath);
@@ -48,6 +54,21 @@ async function findMountedApp(mountPoint) {
   if (!info.isDirectory())
     throw new Error('Hyperion.app en el DMG no es un directorio válido.');
   return appPath;
+}
+
+async function verifyMacAppSignature(appPath, execFile) {
+  try {
+    await execFile('codesign', ['--verify', '--deep', '--strict', appPath], {
+      timeout: MAC_APP_SIGNATURE_TIMEOUT_MS,
+    });
+  } catch (error) {
+    if (error?.code === 'ETIMEDOUT')
+      throw new Error(
+        'La verificación de firma de Hyperion.app agotó el límite de cinco minutos. La actualización se canceló.',
+        { cause: error },
+      );
+    throw error;
+  }
 }
 
 /**
@@ -96,9 +117,7 @@ export async function applyMacDmg(
     );
     attached = true;
     const incoming = await findMountedApp(mountPoint);
-    await execFile('codesign', ['--verify', '--deep', '--strict', incoming], {
-      timeout: 60000,
-    });
+    await verifyMacAppSignature(incoming, execFile);
     await rename(currentApp, backup);
     renamed = true;
     try {
@@ -107,13 +126,7 @@ export async function applyMacDmg(
       await execFile('ditto', [incoming, currentApp], {
         timeout: 120000,
       });
-      await execFile(
-        'codesign',
-        ['--verify', '--deep', '--strict', currentApp],
-        {
-          timeout: 60000,
-        },
-      );
+      await verifyMacAppSignature(currentApp, execFile);
     } catch (error) {
       // A failed copy can leave a partial destination; remove it before
       // restoring the known-good bundle rather than masking the original error.
