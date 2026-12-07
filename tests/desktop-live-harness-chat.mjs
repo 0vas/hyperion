@@ -339,6 +339,179 @@ test('changing workflow selection replaces an idle session including null and re
   assert.equal(made[1].disposed, true);
 });
 
+test('an automatic Desktop continuation sends one prompt to an idle matching ACP session', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'hyperion-resume-'));
+  const wire = fakeAcpProcess();
+  const events = [];
+  const runId = '11111111-1111-4111-8111-111111111111';
+  const chat = new LiveAcpChat({
+    harness: 'codex',
+    userData: home,
+    directory: home,
+    url: 'http://127.0.0.1:4317',
+    resolveExecutable: () => ({ executable: '/private/test-cli' }),
+    spawnImpl: () => wire.child,
+    onEvent: (event) => events.push(event),
+  });
+  try {
+    assert.equal((await chat.connect(runId)).connected, true);
+    assert.deepEqual(
+      await chat.resumeAfterHumanDecision(
+        runId,
+        7,
+        'codex',
+        'Continue the saved Hyperion workflow.',
+      ),
+      { dispatched: true, pending: true },
+    );
+    await until(
+      () =>
+        wire.requests.filter((request) => request.method === 'session/prompt')
+          .length === 1,
+    );
+    assert.deepEqual(
+      await chat.resumeAfterHumanDecision(
+        runId,
+        7,
+        'codex',
+        'Continue the saved Hyperion workflow.',
+      ),
+      { dispatched: false, deduplicated: true },
+    );
+    const blocks = wire.requests.find(
+      (request) => request.method === 'session/prompt',
+    ).params.prompt;
+    assert.match(blocks.at(-1).text, /Continue the saved Hyperion workflow/);
+    assert.equal(
+      events.some((event) => event.type === 'user-message'),
+      false,
+      'the automatic continuation is not presented as new human chat text',
+    );
+    await until(() => chat.pendingApprovals.size === 1);
+    chat.approve(runId, [...chat.pendingApprovals.keys()][0], 'allow');
+    await until(() => chat.turnId === null);
+    assert.equal(
+      wire.requests.filter((request) => request.method === 'session/prompt')
+        .length,
+      1,
+      'only one continuation dispatch reaches the local session',
+    );
+  } finally {
+    chat.dispose();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('an active Hyperion wait never creates a second ACP continuation prompt', async () => {
+  const { chat } = policyChat();
+  const runId = chat.runId;
+  try {
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'wait-current-revision',
+        kind: 'execute',
+        status: 'pending',
+        _meta: { is_mcp_tool_call: true },
+        rawInput: {
+          server: chat.mcpServerName,
+          tool: 'hyperion_wait',
+          arguments: { runId, afterRevision: 7, timeoutSeconds: 30 },
+        },
+      },
+    });
+    assert.deepEqual(
+      await chat.resumeAfterHumanDecision(
+        runId,
+        7,
+        'codex',
+        'Continue the saved Hyperion workflow.',
+      ),
+      { dispatched: false, reason: 'not-live' },
+      'the server-owned wait wakes this active turn; Desktop must not prompt it',
+    );
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('a completed wait and a changed coordinator fall back instead of prompting', async () => {
+  const { chat } = policyChat();
+  const runId = chat.runId;
+  try {
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'wait-race',
+        kind: 'execute',
+        status: 'pending',
+        _meta: { is_mcp_tool_call: true },
+        rawInput: {
+          server: chat.mcpServerName,
+          tool: 'hyperion_wait',
+          arguments: { runId, afterRevision: 7, timeoutSeconds: 30 },
+        },
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'wait-race',
+        status: 'completed',
+      },
+    });
+    chat.disconnect();
+    assert.deepEqual(
+      await chat.resumeAfterHumanDecision(
+        runId,
+        7,
+        'codex',
+        'Continue the saved Hyperion workflow.',
+      ),
+      { dispatched: false, reason: 'not-live' },
+    );
+    assert.deepEqual(
+      await chat.resumeAfterHumanDecision(
+        runId,
+        7,
+        'claude',
+        'Continue the saved Hyperion workflow.',
+      ),
+      { dispatched: false, reason: 'not-live' },
+    );
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('the harness multiplexer cannot create a chat to dispatch a continuation', async () => {
+  let created = 0;
+  const chat = new LiveHarnessChat({
+    userData: '/unused',
+    store: { getSelected: () => 'codex' },
+    resolveHarnesses: () => [],
+    factories: {
+      codex: () => {
+        created++;
+        return {};
+      },
+    },
+  });
+  assert.deepEqual(
+    await chat.resumeAfterHumanDecision(
+      '11111111-1111-4111-8111-111111111111',
+      7,
+      'codex',
+      'Continue the saved Hyperion workflow.',
+    ),
+    { dispatched: false, reason: 'not-live' },
+  );
+  assert.equal(created, 0);
+});
+
 test('a fresh session replays entry instructions, clears old context and cancels no-run permissions', async () => {
   const home = mkdtempSync(join(tmpdir(), 'hyperion-reconnect-entry-'));
   const wires = [];
@@ -1259,6 +1432,264 @@ test('tool updates retain real ids, status and bounded public results without ra
     },
   });
   assert.equal(events.length, before);
+});
+
+test('a provider retry relation is forwarded only from an explicit prior tool-call ID', () => {
+  const { chat, events, toolCall } = policyChat();
+  try {
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'explicit-retry',
+        retryOf: toolCall.toolCallId,
+        kind: 'read',
+        name: 'hyperion_get_run',
+        rawInput: { runId: chat.runId },
+        _meta: { hyperion: { toolName: 'hyperion_get_run' } },
+      },
+    });
+    assert.equal(events.at(-1).retryOf, toolCall.toolCallId);
+    assert.equal(events.at(-1).label, 'Read content');
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('a Hyperion mutation retry reuses its command ID to link the failed receipt', () => {
+  const { chat, events } = policyChat();
+  const rawInput = {
+    server: chat.mcpServerName,
+    tool: 'hyperion_create_run',
+    arguments: {
+      commandId: 'create-once',
+      plan: { title: 'Synthetic retry', request: 'Synthetic retry' },
+    },
+  };
+  try {
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'create-first',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'create-first',
+        status: 'failed',
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'create-retry',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'create-retry',
+        status: 'completed',
+      },
+    });
+    const retry = events.at(-1);
+    assert.equal(retry.toolCallId, 'create-retry');
+    assert.equal(retry.retryOf, 'create-first');
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('only a successful structured create receipt binds a new workflow to its live ACP session', () => {
+  const { chat, events } = policyChat();
+  const createdRunId = '22222222-2222-4222-8222-222222222222';
+  const rawInput = {
+    server: chat.mcpServerName,
+    tool: 'hyperion_create_run',
+    arguments: {
+      commandId: 'create-current-thread',
+      plan: { title: 'Created here', request: 'Created here' },
+    },
+  };
+  try {
+    chat.runId = null;
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'create-current-thread',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'create-current-thread',
+        status: 'completed',
+        rawOutput: {
+          result: {
+            content: [
+              { type: 'text', text: JSON.stringify({ id: createdRunId }) },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(chat.runId, createdRunId);
+    assert.deepEqual(events.at(-1), {
+      type: 'workflow-created',
+      runId: createdRunId,
+      sourceRunId: null,
+      createdRunId,
+      harness: 'codex',
+      threadId: 'thread',
+      turnId: 'turn',
+      toolCallId: 'create-current-thread',
+    });
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('failed, malformed, stale, or cross-provider create receipts never change the ACP workflow binding', () => {
+  const { chat, events } = policyChat();
+  const rawInput = {
+    server: chat.mcpServerName,
+    tool: 'hyperion_create_run',
+    arguments: {
+      commandId: 'create-untrusted',
+      plan: { title: 'Untrusted', request: 'Untrusted' },
+    },
+  };
+  try {
+    chat.runId = null;
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'failed-create',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'failed-create',
+        status: 'failed',
+        rawOutput: {
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  id: '22222222-2222-4222-8222-222222222222',
+                }),
+              },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(chat.runId, null);
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'malformed-create',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'malformed-create',
+        status: 'completed',
+        rawOutput: {
+          result: { content: [{ type: 'text', text: '{"url":"/runs/x"}' }] },
+        },
+      },
+    });
+    assert.equal(chat.runId, null);
+    chat.onSessionUpdate({
+      sessionId: 'another-thread',
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'malformed-create',
+        status: 'completed',
+        rawOutput: {
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  id: '22222222-2222-4222-8222-222222222222',
+                }),
+              },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(chat.runId, null);
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'cross-provider-create',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.harness = 'claude';
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'cross-provider-create',
+        status: 'completed',
+        rawOutput: {
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  id: '22222222-2222-4222-8222-222222222222',
+                }),
+              },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(chat.runId, null);
+    assert.equal(
+      events.some((event) => event.type === 'workflow-created'),
+      false,
+    );
+  } finally {
+    chat.dispose();
+  }
 });
 
 for (const status of ['completed', 'interrupted', 'failed']) {

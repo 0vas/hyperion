@@ -115,6 +115,21 @@ declare global {
           setup?: 'missing' | 'invalid-selection' | 'authentication';
         }>;
         send(runId: string | null, text: string): Promise<void>;
+        canContinueAfterHumanDecision?(
+          runId: string,
+          coordinator: string,
+        ): Promise<boolean>;
+        resumeAfterHumanDecision?(
+          runId: string,
+          revision: number,
+          coordinator: string,
+          text: string,
+        ): Promise<{
+          dispatched: boolean;
+          pending?: boolean;
+          deduplicated?: boolean;
+          reason?: 'not-live';
+        }>;
         stop(runId: string | null): Promise<void>;
         approve(
           runId: string | null,

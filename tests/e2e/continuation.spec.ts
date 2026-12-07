@@ -161,7 +161,7 @@ test('a saved decision without an executor explains the handoff instead of sugge
     .click();
   await expect(
     page.getByText(
-      'Elección guardada. Este flujo continúa desde el chat; no tiene reanudación automática.',
+      'Elección guardada. El siguiente paso está listo; copia la continuación si el chat local ya no está activo.',
       { exact: true },
     ),
   ).toBeVisible();

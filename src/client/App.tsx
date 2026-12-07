@@ -785,7 +785,9 @@ function Modal({
   );
 }
 type CanvasNoticeMessage =
-  string | { kind: 'desktop-update'; outcome: 'unavailable' | 'failed' };
+  | string
+  | { kind: 'desktop-update'; outcome: 'unavailable' | 'failed' }
+  | { kind: 'pending'; text: string };
 const UPDATE_NOTICES = {
   unavailable:
     'Para buscar actualizaciones usa Hyperion → Buscar actualizaciones… en el menú de la aplicación.',
@@ -1753,6 +1755,9 @@ export function App() {
     options?: { acknowledgeIrreversible?: boolean },
   ) {
     if (!run || busy) return;
+    // A live hyperion_wait owns its agent turn. Saving the answer wakes that
+    // turn on the server; Desktop must never prompt it a second time.
+    const hadServerWait = !!run.agentWaiting;
     setBusy(true);
     setError('');
     try {
@@ -1792,6 +1797,14 @@ export function App() {
           : {}),
       });
       setAnswer('');
+      const automaticContinuation =
+        ['submit', 'approve'].includes(type) &&
+        updated.status === 'active' &&
+        updated.steps.some(
+          (item) => item.kind === 'agent' && item.status === 'ready',
+        )
+          ? await dispatchDesktopContinuation(updated, hadServerWait)
+          : 'not-needed';
       if (['submit', 'approve'].includes(type))
         setNotice(
           updated.status === 'completed'
@@ -1799,13 +1812,26 @@ export function App() {
             : updated.steps.some((s) => s.status === 'ready')
               ? updated.continuation
                 ? t('Elección guardada. Sigue la reanudación en el canvas.')
-                : run.agentWaiting
-                  ? t(
-                      'Elección guardada. El siguiente paso ya está habilitado.',
-                    )
-                  : t(
-                      'Elección guardada. Este flujo continúa desde el chat; no tiene reanudación automática.',
-                    )
+                : hadServerWait || updated.agentWaiting
+                  ? {
+                      kind: 'pending',
+                      text: t(
+                        'Elección guardada. El agente con una espera activa continuará en este mismo turno.',
+                      ),
+                    }
+                  : automaticContinuation === 'dispatched'
+                    ? {
+                        kind: 'pending',
+                        text: t(
+                          'Continuación enviada al chat local. Espera un evento real del paso de agente.',
+                        ),
+                      }
+                    : {
+                        kind: 'pending',
+                        text: t(
+                          'Elección guardada. La sesión local no puede continuar con seguridad; copia la continuación para enviarla manualmente.',
+                        ),
+                      }
               : t(
                   'Elección guardada. Sigue el estado de la siguiente tarea en el canvas.',
                 ),
@@ -1863,6 +1889,55 @@ export function App() {
       setError(
         t('No se pudo copiar. Puedes seleccionar y copiar el ID del flujo.'),
       );
+    }
+  }
+  async function dispatchDesktopContinuation(
+    updated: Run,
+    hadServerWait: boolean,
+  ): Promise<'dispatched' | 'fallback'> {
+    const chat = window.hyperionDesktop?.liveChat;
+    if (
+      hadServerWait ||
+      updated.agentWaiting ||
+      !!updated.continuation ||
+      updated.status !== 'active' ||
+      !updated.steps.some(
+        (item) => item.kind === 'agent' && item.status === 'ready',
+      ) ||
+      !chat?.canContinueAfterHumanDecision ||
+      !chat.resumeAfterHumanDecision
+    )
+      return 'fallback';
+    try {
+      // Re-read immediately before delivery. A changed revision, an arriving
+      // server wait, or a durable handoff wins the race and leaves an honest
+      // Copy fallback instead of delivering into a changed conversation.
+      const current = await api<Run>(`/api/runs/${updated.id}`);
+      if (
+        current.id !== updated.id ||
+        current.revision !== updated.revision ||
+        current.coordinator !== updated.coordinator ||
+        current.agentWaiting ||
+        !!current.continuation ||
+        current.status !== 'active' ||
+        !current.steps.some(
+          (item) => item.kind === 'agent' && item.status === 'ready',
+        ) ||
+        !(await chat.canContinueAfterHumanDecision(
+          current.id,
+          current.coordinator,
+        ))
+      )
+        return 'fallback';
+      const delivery = await chat.resumeAfterHumanDecision(
+        current.id,
+        current.revision,
+        current.coordinator,
+        continuationClipboardBody(t, current),
+      );
+      return delivery?.dispatched ? 'dispatched' : 'fallback';
+    } catch {
+      return 'fallback';
     }
   }
   async function sendWakeContinuation() {
@@ -2133,7 +2208,9 @@ export function App() {
         <span>
           {typeof notice === 'string'
             ? notice
-            : t(UPDATE_NOTICES[notice.outcome])}
+            : notice.kind === 'pending'
+              ? notice.text
+              : t(UPDATE_NOTICES[notice.outcome])}
         </span>
         <button aria-label={t('Cerrar aviso')} onClick={() => setNotice('')}>
           <X size={16} />
@@ -2273,6 +2350,7 @@ export function App() {
               serviceOnline={online}
               busy={busy || dialogOpen}
               onActivityChange={setChatActivity}
+              onWorkflowCreated={selectRun}
               onOpenConnections={openConnections}
               onClose={() => {
                 setChatOpen(false);

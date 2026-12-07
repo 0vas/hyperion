@@ -7,7 +7,14 @@ export type ThreadMessage = {
   approvalState?: 'allowed' | 'denied' | 'expired';
   toolName?: string;
   provider?: string;
-  activity?: { key?: string; status: string; error?: string; summary?: string };
+  activity?: {
+    key?: string;
+    status: string;
+    error?: string;
+    summary?: string;
+    /** Provider-supplied prior tool-call ID. Never inferred from a label. */
+    retryOf?: string;
+  };
 };
 
 const genericLabels = new Set(['Harness action', 'Harness action updated']);
@@ -44,6 +51,14 @@ export function localizePublicActionLabel(
 
 const text = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value : undefined;
+const activityCallId = (value: unknown) => {
+  const candidate = text(value);
+  return candidate &&
+    candidate.length <= 200 &&
+    !/[\x00-\x1f\x7f]/.test(candidate)
+    ? candidate
+    : undefined;
+};
 
 /** Correlate only explicit IDs. Identical labels can describe different calls. */
 export function updateActivity(
@@ -70,6 +85,7 @@ export function updateActivity(
       status: text(event.status) ?? previous?.activity?.status ?? 'unknown',
       error: text(event.error) ?? previous?.activity?.error,
       summary: text(event.summary) ?? previous?.activity?.summary,
+      retryOf: activityCallId(event.retryOf) ?? previous?.activity?.retryOf,
     },
   };
   return index < 0
@@ -137,6 +153,7 @@ export function activityStatusLabel(status: string): string {
     in_progress: 'En curso',
     completed: 'Completado',
     failed: 'Falló',
+    recovered: 'Recuperado',
     cancelled: 'Cancelado',
     canceled: 'Cancelado',
     interrupted: 'Interrumpido',
@@ -147,11 +164,80 @@ export function activityStatusLabel(status: string): string {
   return labels[status] ?? 'Estado no disponible';
 }
 
-export function activityNeedsAttention(message: ThreadMessage): boolean {
-  return (
-    Boolean(message.activity?.error) ||
-    ['failed', 'abandoned', 'unconfirmed'].includes(
-      message.activity?.status ?? '',
+function attemptIdentity(
+  message: ThreadMessage,
+): { threadId: string; turnId: string; toolCallId: string } | undefined {
+  const key = message.activity?.key;
+  if (!key || !message.text.trim()) return undefined;
+  try {
+    const value = JSON.parse(key);
+    if (
+      Array.isArray(value) &&
+      value.length === 3 &&
+      typeof value[0] === 'string' &&
+      typeof value[1] === 'string'
     )
+      return { threadId: value[0], turnId: value[1], toolCallId: value[2] };
+  } catch {
+    // Legacy or malformed keys cannot safely be correlated as retries.
+  }
+  return undefined;
+}
+
+/**
+ * Keep every receipt while making a retry's successful final result the
+ * group outcome. A later success must name the prior tool-call ID through
+ * `retryOf`; same labels, threads, or turns are never enough to infer a
+ * retry. Similarly named operations remain independent audit evidence.
+ */
+export function reconcileActivityAttempts(
+  items: ThreadMessage[],
+): ThreadMessage[] {
+  return items.map((item, index) => {
+    if (item.activity?.status !== 'failed') return item;
+    const identity = attemptIdentity(item);
+    if (!identity) return item;
+    const recovered = items.slice(index + 1).some((later) => {
+      const laterIdentity = attemptIdentity(later);
+      return (
+        laterIdentity?.threadId === identity.threadId &&
+        laterIdentity.turnId === identity.turnId &&
+        later.activity?.retryOf === identity.toolCallId &&
+        ['completed', 'succeeded'].includes(later.activity?.status ?? '')
+      );
+    });
+    return recovered
+      ? { ...item, activity: { ...item.activity, status: 'recovered' } }
+      : item;
+  });
+}
+
+export function activityGroupStatus(
+  items: ThreadMessage[],
+): 'error' | 'working' | 'success' | 'neutral' {
+  if (items.some(activityNeedsAttention)) return 'error';
+  if (
+    items.some((item) =>
+      ['pending', 'running', 'in_progress'].includes(
+        item.activity?.status ?? '',
+      ),
+    )
+  )
+    return 'working';
+  if (
+    items.length > 0 &&
+    items.every((item) =>
+      ['completed', 'succeeded', 'recovered'].includes(
+        item.activity?.status ?? '',
+      ),
+    )
+  )
+    return 'success';
+  return 'neutral';
+}
+
+export function activityNeedsAttention(message: ThreadMessage): boolean {
+  return ['failed', 'abandoned', 'unconfirmed'].includes(
+    message.activity?.status ?? '',
   );
 }

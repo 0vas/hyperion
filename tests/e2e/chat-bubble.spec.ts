@@ -12,6 +12,7 @@ import { mockConnectionHome, setAppearance } from './connection-fixtures';
 const credentials = () =>
   JSON.parse(readFileSync('.hyperion-e2e/credentials.json', 'utf8')) as {
     agentToken: string;
+    humanToken: string;
   };
 
 test('failed auth permits a provider change, preserves a draft and keeps the composer visible', async ({
@@ -228,6 +229,545 @@ async function createRun(request: APIRequestContext, title = 'Live chat UI') {
   expect(created.status()).toBe(201);
   return created.json();
 }
+
+async function createDecisionRun(request: APIRequestContext, title: string) {
+  const { agentToken } = credentials();
+  const created = await request.post('/api/runs', {
+    headers: { authorization: `Bearer ${agentToken}` },
+    data: {
+      commandId: crypto.randomUUID(),
+      plan: {
+        title,
+        steps: [
+          {
+            id: 'decision',
+            title: 'Choose destination',
+            kind: 'manual',
+            outputs: [
+              {
+                name: 'destination',
+                type: 'string',
+                required: true,
+                form: {
+                  label: 'Destination',
+                  options: [{ value: 'guide', label: 'Guide' }],
+                },
+              },
+            ],
+          },
+          {
+            id: 'work',
+            title: 'Continue work',
+            kind: 'agent',
+            dependencies: ['decision'],
+          },
+        ],
+      },
+    },
+  });
+  expect(created.status()).toBe(201);
+  return created.json();
+}
+
+test('Desktop keeps Copy continuation when a local session is not eligible', async ({
+  browser,
+  request,
+}) => {
+  const { agentToken } = credentials();
+  const created = await request.post('/api/runs', {
+    headers: { authorization: `Bearer ${agentToken}` },
+    data: {
+      commandId: crypto.randomUUID(),
+      plan: {
+        title: 'Resume local chat',
+        steps: [
+          {
+            id: 'decision',
+            title: 'Choose destination',
+            kind: 'manual',
+            outputs: [
+              {
+                name: 'destination',
+                type: 'string',
+                required: true,
+                form: {
+                  label: 'Destination',
+                  options: [{ value: 'guide', label: 'Guide' }],
+                },
+              },
+            ],
+          },
+          {
+            id: 'work',
+            title: 'Continue work',
+            kind: 'agent',
+            dependencies: ['decision'],
+          },
+        ],
+      },
+    },
+  });
+  expect(created.status()).toBe(201);
+  const run = await created.json();
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    extraHTTPHeaders: {
+      authorization: `Bearer ${credentials().humanToken}`,
+    },
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'es');
+    await page.addInitScript(() => {
+      let dispatches = 0;
+      Object.defineProperty(window, '__hyperionResumeDispatches', {
+        configurable: true,
+        get: () => dispatches,
+      });
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'es', locale: 'es' }),
+          onLanguageChanged: () => () => {},
+          setLanguage: async () => {},
+          liveChat: {
+            canContinueAfterHumanDecision: async () => false,
+            resumeAfterHumanDecision: async () => {
+              dispatches++;
+              return { dispatched: true };
+            },
+            onEvent: () => () => {},
+          },
+        },
+      });
+    });
+    await page.goto(`/?run=${run.id}`);
+    await page.evaluate(() =>
+      fetch('/api/session').then((response) => response.ok),
+    );
+    await page
+      .getByRole('button', {
+        name: 'Ver paso: Choose destination',
+        exact: true,
+      })
+      .click();
+    const destination = page.getByRole('combobox', {
+      name: 'Destination',
+      exact: true,
+    });
+    await destination.selectOption('guide');
+    await expect(destination).toHaveValue('guide');
+    await page
+      .getByRole('button', { name: 'Guardar elección', exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__hyperionResumeDispatches),
+      )
+      .toBe(0);
+    await expect(
+      page.getByText(
+        'Elección guardada. La sesión local no puede continuar con seguridad; copia la continuación para enviarla manualmente.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-info')).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-check')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Desktop automatically continues one matching idle local session after a decision', async ({
+  browser,
+  request,
+}) => {
+  const { agentToken } = credentials();
+  const created = await request.post('/api/runs', {
+    headers: { authorization: `Bearer ${agentToken}` },
+    data: {
+      commandId: crypto.randomUUID(),
+      plan: {
+        title: 'Explicit local continuation',
+        steps: [
+          {
+            id: 'decision',
+            title: 'Choose destination',
+            kind: 'manual',
+            outputs: [
+              {
+                name: 'destination',
+                type: 'string',
+                required: true,
+                form: {
+                  label: 'Destination',
+                  options: [{ value: 'guide', label: 'Guide' }],
+                },
+              },
+            ],
+          },
+          {
+            id: 'work',
+            title: 'Continue work',
+            kind: 'agent',
+            dependencies: ['decision'],
+          },
+        ],
+      },
+    },
+  });
+  expect(created.status()).toBe(201);
+  const run = await created.json();
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    extraHTTPHeaders: {
+      authorization: `Bearer ${credentials().humanToken}`,
+    },
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'es');
+    await page.addInitScript(() => {
+      let dispatches = 0;
+      Object.defineProperty(window, '__hyperionResumeDispatches', {
+        configurable: true,
+        get: () => dispatches,
+      });
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'es', locale: 'es' }),
+          onLanguageChanged: () => () => {},
+          setLanguage: async () => {},
+          liveChat: {
+            canContinueAfterHumanDecision: async () => true,
+            resumeAfterHumanDecision: async () => {
+              dispatches++;
+              return { dispatched: true, pending: true };
+            },
+            onEvent: () => () => {},
+          },
+        },
+      });
+    });
+    await page.goto(`/?run=${run.id}`);
+    await page
+      .getByRole('button', { name: 'Ver paso: Choose destination' })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'Destination' })
+      .selectOption('guide');
+    await page.getByRole('button', { name: 'Guardar elección' }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__hyperionResumeDispatches),
+      )
+      .toBe(1);
+    await expect(page.getByTestId('desktop-chat-continuation')).toHaveCount(0);
+    await expect(
+      page.getByText(
+        'Continuación enviada al chat local. Espera un evento real del paso de agente.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-info')).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-check')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a verified workflow created by this new Desktop chat becomes its continuation context', async ({
+  browser,
+  request,
+}) => {
+  const run = await createDecisionRun(request, 'Created in Desktop chat');
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    extraHTTPHeaders: {
+      authorization: `Bearer ${credentials().humanToken}`,
+    },
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'es');
+    await page.addInitScript(() => {
+      let listener: ((event: unknown) => void) | undefined;
+      let dispatches = 0;
+      const emit = (event: Record<string, unknown>) => listener?.(event);
+      Object.assign(window, {
+        emitLiveChatEvent: emit,
+      });
+      Object.defineProperty(window, '__hyperionResumeDispatches', {
+        configurable: true,
+        get: () => dispatches,
+      });
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'es', locale: 'es' }),
+          onLanguageChanged: () => () => {},
+          setLanguage: async () => {},
+          liveChat: {
+            harnesses: async () => ({
+              selected: 'codex',
+              harnesses: [{ id: 'codex', label: 'Codex', status: 'ready' }],
+            }),
+            connect: async (runId: string | null) => {
+              emit({ type: 'connection', status: 'connected' });
+              emit({ type: 'thread', runId, threadId: 'thread-new' });
+              return { connected: true };
+            },
+            send: async (_runId: string | null, text: string) => {
+              emit({ type: 'user-message', threadId: 'thread-new', text });
+              emit({ type: 'turn', threadId: 'thread-new', status: 'running' });
+              emit({
+                type: 'turn',
+                threadId: 'thread-new',
+                status: 'completed',
+              });
+            },
+            canContinueAfterHumanDecision: async () => true,
+            resumeAfterHumanDecision: async () => {
+              dispatches++;
+              return { dispatched: true, pending: true };
+            },
+            onEvent: (callback: (event: unknown) => void) => {
+              listener = callback;
+              return () => {
+                listener = undefined;
+              };
+            },
+          },
+        },
+      });
+    });
+    await page.goto('/');
+    await page.getByTestId('chat-bubble').click();
+    const panel = page.getByTestId('live-chat-page');
+    await panel.getByLabel('Petición para el agente').fill('Crea un flujo');
+    await panel.getByTestId('live-chat-send').click();
+    await page.evaluate((createdRunId) => {
+      (window as any).emitLiveChatEvent({
+        type: 'workflow-created',
+        runId: createdRunId,
+        sourceRunId: null,
+        createdRunId,
+        harness: 'codex',
+        threadId: 'thread-new',
+        turnId: 'turn-create',
+        toolCallId: 'create-current-thread',
+      });
+    }, run.id);
+    await expect(panel.getByTestId('live-chat-context')).toHaveValue(run.id);
+    await page.evaluate(() => {
+      (window as any).emitLiveChatEvent({
+        type: 'workflow-created',
+        runId: '33333333-3333-4333-8333-333333333333',
+        sourceRunId: null,
+        createdRunId: '33333333-3333-4333-8333-333333333333',
+        harness: 'claude',
+        threadId: 'thread-new',
+      });
+    });
+    await expect(panel.getByTestId('live-chat-context')).toHaveValue(run.id);
+    await expect(
+      page.getByRole('button', { name: 'Ver paso: Choose destination' }),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Ver paso: Choose destination' })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'Destination' })
+      .selectOption('guide');
+    await page.getByRole('button', { name: 'Guardar elección' }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__hyperionResumeDispatches),
+      )
+      .toBe(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Desktop falls back to Copy when the local session changes before delivery', async ({
+  browser,
+  request,
+}) => {
+  const run = await createDecisionRun(request, 'Continuation delivery race');
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    extraHTTPHeaders: {
+      authorization: `Bearer ${credentials().humanToken}`,
+    },
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'es');
+    await page.addInitScript(() => {
+      let dispatches = 0;
+      Object.defineProperty(window, '__hyperionResumeDispatches', {
+        configurable: true,
+        get: () => dispatches,
+      });
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'es', locale: 'es' }),
+          onLanguageChanged: () => () => {},
+          setLanguage: async () => {},
+          liveChat: {
+            canContinueAfterHumanDecision: async () => true,
+            resumeAfterHumanDecision: async () => {
+              dispatches++;
+              return { dispatched: false, reason: 'not-live' };
+            },
+            onEvent: () => () => {},
+          },
+        },
+      });
+    });
+    await page.goto(`/?run=${run.id}`);
+    await page
+      .getByRole('button', { name: 'Ver paso: Choose destination' })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'Destination' })
+      .selectOption('guide');
+    await page.getByRole('button', { name: 'Guardar elección' }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__hyperionResumeDispatches),
+      )
+      .toBe(1);
+    await expect(
+      page.getByText(
+        'Elección guardada. La sesión local no puede continuar con seguridad; copia la continuación para enviarla manualmente.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-info')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('Desktop leaves an active Hyperion wait server-owned after a decision', async ({
+  browser,
+  request,
+}) => {
+  const { agentToken } = credentials();
+  const created = await request.post('/api/runs', {
+    headers: { authorization: `Bearer ${agentToken}` },
+    data: {
+      commandId: crypto.randomUUID(),
+      plan: {
+        title: 'Wait owns continuation',
+        steps: [
+          {
+            id: 'decision',
+            title: 'Choose destination',
+            kind: 'manual',
+            outputs: [
+              {
+                name: 'destination',
+                type: 'string',
+                required: true,
+                form: {
+                  label: 'Destination',
+                  options: [{ value: 'guide', label: 'Guide' }],
+                },
+              },
+            ],
+          },
+          {
+            id: 'work',
+            title: 'Continue work',
+            kind: 'agent',
+            dependencies: ['decision'],
+          },
+        ],
+      },
+    },
+  });
+  expect(created.status()).toBe(201);
+  const run = await created.json();
+  const waiter = request.get(
+    `/api/runs/${run.id}/wait?afterRevision=${run.revision}&timeoutSeconds=3`,
+    { headers: { authorization: `Bearer ${agentToken}` } },
+  );
+  await expect
+    .poll(async () => {
+      const current = await request.get(`/api/runs/${run.id}`, {
+        headers: { authorization: `Bearer ${agentToken}` },
+      });
+      return (await current.json()).agentWaiting;
+    })
+    .toBe(true);
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    extraHTTPHeaders: { authorization: `Bearer ${credentials().humanToken}` },
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'es');
+    await page.addInitScript(() => {
+      let checks = 0;
+      Object.defineProperty(window, '__hyperionContinuationChecks', {
+        configurable: true,
+        get: () => checks,
+      });
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'es', locale: 'es' }),
+          onLanguageChanged: () => () => {},
+          setLanguage: async () => {},
+          liveChat: {
+            canContinueAfterHumanDecision: async () => {
+              checks++;
+              return true;
+            },
+            resumeAfterHumanDecision: async () => {
+              throw new Error('must not dispatch while wait is active');
+            },
+            onEvent: () => () => {},
+          },
+        },
+      });
+    });
+    await page.goto(`/?run=${run.id}`);
+    await page
+      .getByRole('button', { name: 'Ver paso: Choose destination' })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'Destination' })
+      .selectOption('guide');
+    await page.getByRole('button', { name: 'Guardar elección' }).click();
+    await expect(page.getByTestId('desktop-chat-continuation')).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__hyperionContinuationChecks),
+      )
+      .toBe(0);
+    await expect(
+      page.getByText(
+        'Elección guardada. El agente con una espera activa continuará en este mismo turno.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator('.canvas-notice .lucide-info')).toBeVisible();
+  } finally {
+    await context.close();
+    await waiter;
+  }
+});
 
 test('browser SPA does not expose the Desktop-only chat navigation', async ({
   page,
@@ -777,6 +1317,25 @@ for (const locale of ['es', 'en'] as const) {
             summary: 'Edit content',
           },
           {
+            type: 'action',
+            turnId: 'turn-public',
+            toolCallId: 'create-first',
+            itemId: 'create-first',
+            label: 'Create workflow',
+            status: 'failed',
+            error: 'Temporary transport failure',
+          },
+          {
+            type: 'action',
+            turnId: 'turn-public',
+            toolCallId: 'create-retry',
+            itemId: 'create-retry',
+            retryOf: 'create-first',
+            label: 'Create workflow',
+            status: 'completed',
+            summary: 'Workflow created.',
+          },
+          {
             type: 'assistant-delta',
             itemId: 'answer-public',
             text: 'Read workflow\nEdit content',
@@ -807,12 +1366,31 @@ for (const locale of ['es', 'en'] as const) {
       await expect(
         rows.nth(0).locator('.live-chat-activity-summary'),
       ).toHaveText('Read workflow');
+      await expect(
+        rows.nth(0).getByTestId('live-chat-activity-status'),
+      ).toContainText(locale === 'es' ? 'Completado' : 'Completed');
+      await expect(
+        rows.nth(0).getByTestId('live-chat-activity-status').locator('svg'),
+      ).toBeVisible();
       await expect(rows.nth(1).locator(':scope > span').first()).toContainText(
         locale === 'es' ? 'Editar contenido' : 'Edit content',
       );
       await expect(panel.getByTestId('live-chat-activity-error')).toContainText(
         locale === 'es' ? 'Editar contenido' : 'Edit content',
       );
+      await expect(
+        rows.nth(1).getByTestId('live-chat-activity-status'),
+      ).toContainText(locale === 'es' ? 'Falló' : 'Failed');
+      await expect(
+        rows.nth(1).getByTestId('live-chat-activity-status').locator('svg'),
+      ).toBeVisible();
+      await expect(rows.nth(2)).toHaveAttribute('data-status', 'recovered');
+      await expect(
+        rows.nth(2).getByTestId('live-chat-activity-status'),
+      ).toContainText(locale === 'es' ? 'Recuperado' : 'Recovered');
+      await expect(
+        rows.nth(2).getByTestId('live-chat-activity-status').locator('svg'),
+      ).toBeVisible();
       await expect(
         panel.getByTestId('live-chat-activity-error').locator('span'),
       ).toHaveText('Edit content');

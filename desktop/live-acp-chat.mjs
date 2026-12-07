@@ -129,6 +129,14 @@ const AUTO_TOOLS = new Set([
   'hyperion_suspend',
 ]);
 const AUTO_ACTIONS = new Set(['start', 'log', 'complete', 'fail', 'retry']);
+// These MCP mutations are idempotent by commandId. A later tool call can be
+// related to a failed receipt only when it reuses that exact command ID.
+const RETRYABLE_HYPERION_COMMANDS = new Set([
+  'hyperion_create_run',
+  'hyperion_step',
+  'hyperion_revise_plan',
+  'hyperion_add_artifact',
+]);
 const CLAUDE_TOOLS = new Set([
   'Bash',
   'PowerShell',
@@ -191,6 +199,11 @@ function codexPermissionCommand(command) {
 const TERMINAL_ACTIONS = new Set(['completed', 'failed', 'cancelled']);
 const record = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+const workflowRunId = (value) =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value
+    : undefined;
 const callId = (value) =>
   typeof value === 'string' &&
   value.length > 0 &&
@@ -297,6 +310,40 @@ function publicResult(update, identified) {
   return undefined;
 }
 
+/**
+ * A chat can be associated with a newly created workflow only from the
+ * structured, successful response of its private Hyperion MCP call. Provider
+ * prose and URLs are deliberately not an authority for changing chat context.
+ */
+function createdWorkflowRunId(update, entry) {
+  if (
+    entry?.identity?.publicTool !== 'hyperion_create_run' ||
+    entry.status !== 'completed'
+  )
+    return undefined;
+  const opaque = update.rawOutput;
+  const result = record(opaque?.result) ? opaque.result : opaque;
+  if (opaque?.error || result?.isError === true) return undefined;
+  const blocks = Array.isArray(result?.content) ? result.content : [];
+  for (const block of blocks.slice(0, 4)) {
+    if (
+      block?.type !== 'text' ||
+      typeof block.text !== 'string' ||
+      block.text.length > 256_000
+    )
+      continue;
+    try {
+      const value = JSON.parse(block.text);
+      const run = record(value?.run) ? value.run : value;
+      const id = workflowRunId(run?.id) || workflowRunId(value?.runId);
+      if (id) return id;
+    } catch {
+      // A provider's unstructured output is never a workflow association.
+    }
+  }
+  return undefined;
+}
+
 export function safeFailure(harness, error, stderr = '') {
   const detail = `${error?.message || ''}\n${stderr}`.toLowerCase();
   const label = ADAPTERS[harness]?.label || 'The local harness';
@@ -349,6 +396,10 @@ export class LiveAcpChat {
     this.mcpServerName = `hyperion_active_${randomUUID().replaceAll('-', '')}`;
     this.toolCalls = new Map();
     this.seenToolCalls = new Map();
+    // An explicit Desktop continuation is retained for this ACP session. A
+    // transport retry must not turn a double click into duplicate provider
+    // work; active hyperion_wait turns never use this path.
+    this.resumeDispatches = new Set();
   }
 
   emit(event) {
@@ -487,6 +538,7 @@ export class LiveAcpChat {
       this.runId = runId;
       this.threadId = session.sessionId;
       this.entryPromptSent = false;
+      this.resumeDispatches.clear();
       this.connecting = false;
       this.emit({ type: 'connection', status: 'connected' });
       this.emit({ type: 'thread', runId, threadId: this.threadId });
@@ -542,6 +594,83 @@ export class LiveAcpChat {
       .catch((error) => {
         if (this.turnId === turnId) this.finish('failed', error);
       });
+  }
+
+  canContinueAfterHumanDecision(runId, coordinator) {
+    validateChatRunId(runId);
+    if (typeof coordinator !== 'string' || coordinator !== this.harness)
+      return false;
+    return !!(
+      this.agent &&
+      this.threadId &&
+      this.runId === runId &&
+      !this.connecting &&
+      !this.turnId &&
+      !this.stoppingTurnId &&
+      this.pendingApprovals.size === 0
+    );
+  }
+
+  /**
+   * Starts one continuation prompt only in an already-live, idle local ACP
+   * conversation. The caller must exclude an active hyperion_wait: the server
+   * wakes that turn itself after the canvas write.
+   */
+  async resumeAfterHumanDecision(runId, revision, coordinator, text) {
+    validateChatRunId(runId);
+    if (!Number.isSafeInteger(revision) || revision < 0)
+      throw new Error('A valid workflow revision is required.');
+    const prompt = String(text || '').trim();
+    if (!prompt || prompt.length > 16_000)
+      throw new Error('A valid continuation message is required.');
+    if (
+      coordinator !== this.harness ||
+      !this.agent ||
+      !this.threadId ||
+      this.runId !== runId
+    )
+      return { dispatched: false, reason: 'not-live' };
+    const receipt = JSON.stringify([runId, revision, this.threadId]);
+    if (this.resumeDispatches.has(receipt))
+      return { dispatched: false, deduplicated: true };
+    if (!this.canContinueAfterHumanDecision(runId, coordinator))
+      return { dispatched: false, reason: 'not-live' };
+    const turnId = randomUUID();
+    const blocks = hyperionPromptBlocks({
+      runId,
+      serverName: this.mcpServerName,
+      includeEntry: !this.entryPromptSent,
+      text: prompt,
+    });
+    this.entryPromptSent = true;
+    this.resumeDispatches.add(receipt);
+    this.turnId = turnId;
+    this.toolCalls.clear();
+    this.emit({
+      type: 'turn',
+      threadId: this.threadId,
+      turnId,
+      status: 'running',
+    });
+    void this.agent
+      .request(acp.methods.agent.session.prompt, {
+        sessionId: this.threadId,
+        prompt: blocks,
+      })
+      .then((result) => {
+        if (this.turnId !== turnId) return;
+        this.finish(
+          result?.stopReason === 'end_turn'
+            ? 'completed'
+            : result?.stopReason === 'cancelled'
+              ? 'interrupted'
+              : 'failed',
+        );
+      })
+      .catch((error) => {
+        if (this.turnId === turnId) this.finish('failed', error);
+      });
+    return { dispatched: true, pending: true };
   }
 
   async stop(runId) {
@@ -743,7 +872,15 @@ export class LiveAcpChat {
         (tool === 'hyperion_step' && !AUTO_ACTIONS.has(args.action))
       )
         return undefined;
-      return { tool, publicTool: tool, group: 'mcp', signature };
+      const commandId =
+        RETRYABLE_HYPERION_COMMANDS.has(tool) && callId(args.commandId);
+      return {
+        tool,
+        publicTool: tool,
+        group: 'mcp',
+        signature,
+        ...(commandId ? { retryKey: `${tool}:${commandId}` } : {}),
+      };
     }
     return {
       tool: `mcp:${server}:${tool}`,
@@ -996,6 +1133,10 @@ export class LiveAcpChat {
               metadataIdentity.source !== prior.identity.source))))
     )
       identity = undefined;
+    const retryOf =
+      callId(update.retryOf) ||
+      prior?.retryOf ||
+      this.failedCommandRetrySource(id, identity);
     const entry = {
       label: prior?.label || publicLabel(identity, update.kind),
       kind: update.kind || prior?.kind,
@@ -1004,6 +1145,15 @@ export class LiveAcpChat {
       identity,
       rawInput: identity ? (update.rawInput ?? prior?.rawInput) : undefined,
       summary: publicResult(update, identity) || prior?.summary,
+      // Bind an eventual create receipt to the exact live session and its
+      // selection at call time. A later context/provider change cannot retarget
+      // the renderer or make an unrelated create receipt resumable.
+      sourceRunId: prior ? prior.sourceRunId : this.runId,
+      harness: prior?.harness || this.harness,
+      threadId: prior?.threadId || sessionId,
+      // Never derive a retry from a public label. An explicit provider ID or
+      // a reused idempotent Hyperion command ID are the only valid sources.
+      retryOf,
     };
     if (id && (this.seenToolCalls.has(id) || this.seenToolCalls.size < 1024)) {
       this.seenToolCalls.set(id, this.turnId);
@@ -1018,7 +1168,40 @@ export class LiveAcpChat {
       status: entry.status,
       ...(identity?.publicTool ? { toolName: identity.publicTool } : {}),
       ...(entry.summary ? { summary: entry.summary } : {}),
+      ...(entry.retryOf ? { retryOf: entry.retryOf } : {}),
     });
+    const createdRunId = createdWorkflowRunId(update, entry);
+    if (
+      createdRunId &&
+      entry.sourceRunId === this.runId &&
+      entry.harness === this.harness &&
+      entry.threadId === sessionId
+    ) {
+      const sourceRunId = this.runId;
+      this.runId = createdRunId;
+      this.emit({
+        type: 'workflow-created',
+        sourceRunId,
+        createdRunId,
+        harness: this.harness,
+        threadId: sessionId,
+        turnId: this.turnId,
+        ...(id ? { toolCallId: id } : {}),
+      });
+    }
+  }
+
+  failedCommandRetrySource(id, identity) {
+    if (!id || !identity?.retryKey) return undefined;
+    for (const [priorId, prior] of [...this.toolCalls.entries()].reverse()) {
+      if (
+        priorId !== id &&
+        prior.status === 'failed' &&
+        prior.identity?.retryKey === identity.retryKey
+      )
+        return priorId;
+    }
+    return undefined;
   }
 
   finish(status, error) {
@@ -1045,6 +1228,7 @@ export class LiveAcpChat {
     this.agent = null;
     this.connecting = false;
     this.entryPromptSent = false;
+    this.resumeDispatches.clear();
     this.stoppingTurnId = null;
     this.cancelPendingApprovals();
     this.toolCalls.clear();

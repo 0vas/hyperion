@@ -110,6 +110,25 @@ export class LiveHarnessChat {
     return this.active().send(runId, text);
   }
 
+  // These deliberately do not call active(): the canvas may continue an
+  // already-live idle session, but never awakens a closed process.
+  canContinueAfterHumanDecision(runId, coordinator) {
+    validateChatRunId(runId);
+    return !!this.chat?.canContinueAfterHumanDecision?.(runId, coordinator);
+  }
+
+  resumeAfterHumanDecision(runId, revision, coordinator, text) {
+    validateChatRunId(runId);
+    if (!this.chat?.resumeAfterHumanDecision)
+      return Promise.resolve({ dispatched: false, reason: 'not-live' });
+    return this.chat.resumeAfterHumanDecision(
+      runId,
+      revision,
+      coordinator,
+      text,
+    );
+  }
+
   stop(runId) {
     return this.active().stop(runId);
   }

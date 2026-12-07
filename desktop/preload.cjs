@@ -21,6 +21,20 @@ contextBridge.exposeInMainWorld('hyperionDesktop', {
     connect: (runId) => ipcRenderer.invoke('hyperion:live-chat:connect', runId),
     send: (runId, text) =>
       ipcRenderer.invoke('hyperion:live-chat:send', runId, text),
+    canContinueAfterHumanDecision: (runId, coordinator) =>
+      ipcRenderer.invoke(
+        'hyperion:live-chat:can-continue-after-decision',
+        runId,
+        coordinator,
+      ),
+    resumeAfterHumanDecision: (runId, revision, coordinator, text) =>
+      ipcRenderer.invoke(
+        'hyperion:live-chat:resume-after-decision',
+        runId,
+        revision,
+        coordinator,
+        text,
+      ),
     stop: (runId) => ipcRenderer.invoke('hyperion:live-chat:stop', runId),
     approve: (runId, token, decision) =>
       ipcRenderer.invoke('hyperion:live-chat:approve', runId, token, decision),

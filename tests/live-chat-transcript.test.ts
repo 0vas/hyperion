@@ -7,6 +7,9 @@ import {
   groupTranscript,
   settleActivities,
   localizePublicActionLabel,
+  reconcileActivityAttempts,
+  activityNeedsAttention,
+  activityGroupStatus,
   type ThreadMessage,
 } from '../src/client/live-chat-transcript';
 
@@ -157,6 +160,109 @@ test('ending a turn does not fabricate successful tool execution', () => {
     settleActivities(items, 'failed')[0]?.activity?.status,
     'failed',
   );
+});
+
+test('an explicitly linked successful retry recovers its earlier failed action without erasing it', () => {
+  let items = updateActivity(
+    [],
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-1',
+      label: 'Create workflow',
+      status: 'failed',
+      error: 'The local tool timed out.',
+    },
+    'thread-1',
+    'failed-create',
+  );
+  items = updateActivity(
+    items,
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-2',
+      retryOf: 'create-1',
+      label: 'Create workflow',
+      status: 'completed',
+      summary: 'Workflow created.',
+    },
+    'thread-1',
+    'successful-create',
+  );
+
+  const display = reconcileActivityAttempts(items);
+  assert.equal(display.length, 2, 'the failed receipt remains in history');
+  assert.equal(display[0]?.activity?.status, 'recovered');
+  assert.equal(display[0]?.activity?.error, 'The local tool timed out.');
+  assert.equal(activityNeedsAttention(display[0]!), false);
+  assert.equal(activityGroupStatus(display), 'success');
+});
+
+test('same-label actions remain independent without an explicit retry link', () => {
+  let items = updateActivity(
+    [],
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-1',
+      label: 'Create workflow',
+      status: 'failed',
+      error: 'The local tool timed out.',
+    },
+    'thread-1',
+    'failed-create',
+  );
+  items = updateActivity(
+    items,
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-2',
+      label: 'Create workflow',
+      status: 'completed',
+      summary: 'A different workflow was created.',
+    },
+    'thread-1',
+    'successful-create',
+  );
+
+  const display = reconcileActivityAttempts(items);
+  assert.equal(display[0]?.activity?.status, 'failed');
+  assert.equal(activityGroupStatus(display), 'error');
+});
+
+test('a final failed action remains an error', () => {
+  const items = updateActivity(
+    [],
+    {
+      turnId: 'turn-1',
+      toolCallId: 'update-1',
+      label: 'Update workflow step',
+      status: 'failed',
+      error: 'The service rejected the update.',
+    },
+    'thread-1',
+    'failed-update',
+  );
+  const display = reconcileActivityAttempts(items);
+  assert.equal(display[0]?.activity?.status, 'failed');
+  assert.equal(activityNeedsAttention(display[0]!), true);
+  assert.equal(activityGroupStatus(display), 'error');
+});
+
+test('a group stays neutral until every receipt has a verified terminal success', () => {
+  const items: ThreadMessage[] = [
+    {
+      id: 'success',
+      role: 'system',
+      text: 'Read workflow',
+      activity: { status: 'completed' },
+    },
+    {
+      id: 'cancelled',
+      role: 'system',
+      text: 'Create workflow',
+      activity: { status: 'cancelled' },
+    },
+  ];
+  assert.equal(activityGroupStatus(items), 'neutral');
 });
 
 test('reused tool IDs across turns retain separate evidence and safe summaries', () => {

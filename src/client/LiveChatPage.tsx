@@ -15,52 +15,68 @@ import cursorMark from './brands/cursor.svg';
 import { t, useLocale } from './i18n';
 import {
   activityNeedsAttention,
+  activityGroupStatus,
   activityStatusLabel,
   appendAssistant,
   groupTranscript,
   localizePublicActionLabel,
+  reconcileActivityAttempts,
   settleActivities,
   updateActivity,
   type ThreadMessage,
 } from './live-chat-transcript';
 
 function ActivityGroup({ items }: { items: ThreadMessage[] }) {
-  const attention = items.filter(activityNeedsAttention);
-  const active = items.some((item) =>
-    ['pending', 'running', 'in_progress'].includes(item.activity!.status),
-  );
+  const displayItems = reconcileActivityAttempts(items);
+  const attention = displayItems.filter(activityNeedsAttention);
+  const status = activityGroupStatus(displayItems);
+  const groupStatus =
+    status === 'error'
+      ? t('Requiere atención')
+      : status === 'working'
+        ? t('En curso')
+        : status === 'success'
+          ? t('Completado')
+          : t('Ver detalles');
   return (
     <div className="live-chat-activity-group">
       <details className="live-chat-activity" data-testid="live-chat-activity">
         <summary>
           <span>
             {t('Actividad')} ·{' '}
-            {items.length === 1
+            {displayItems.length === 1
               ? t('1 acción')
-              : t('{0} acciones', { 0: items.length })}
+              : t('{0} acciones', { 0: displayItems.length })}
           </span>
-          <span className="live-chat-activity-state">
-            {attention.length
-              ? t('Requiere atención')
-              : active
-                ? t('En curso')
-                : t('Ver detalles')}
+          <span className={`live-chat-activity-state ${status}`}>
+            <ActivityStatusIndicator status={status} label={groupStatus} />
           </span>
         </summary>
         <ul>
-          {items.map((item) => (
-            <li key={item.id} data-testid="live-chat-activity-row">
+          {displayItems.map((item) => (
+            <li
+              key={item.id}
+              data-testid="live-chat-activity-row"
+              data-status={item.activity!.status}
+            >
               <span>
                 {localizePublicActionLabel(item.text, t) ||
                   t('Acción del proveedor')}
-                {item.activity?.summary && (
+                {(item.activity?.summary ||
+                  (item.activity?.status === 'recovered' &&
+                    item.activity.error)) && (
                   <span className="live-chat-activity-summary">
-                    {item.activity.summary}
+                    {item.activity.summary || item.activity.error}
                   </span>
                 )}
               </span>
-              <span className="live-chat-activity-state">
-                {t(activityStatusLabel(item.activity!.status))}
+              <span
+                className={`live-chat-activity-state ${item.activity!.status}`}
+              >
+                <ActivityStatusIndicator
+                  status={item.activity!.status}
+                  label={t(activityStatusLabel(item.activity!.status))}
+                />
               </span>
             </li>
           ))}
@@ -80,6 +96,34 @@ function ActivityGroup({ items }: { items: ThreadMessage[] }) {
         </p>
       ))}
     </div>
+  );
+}
+
+function ActivityStatusIndicator({
+  status,
+  label,
+}: {
+  status: string;
+  label: string;
+}) {
+  const success = ['success', 'completed', 'succeeded', 'recovered'].includes(
+    status,
+  );
+  const failure = ['error', 'failed', 'abandoned', 'unconfirmed'].includes(
+    status,
+  );
+  return (
+    <span
+      className="live-chat-activity-state-indicator"
+      data-testid="live-chat-activity-status"
+      aria-label={label}
+    >
+      {success ? (
+        <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+      ) : null}
+      {failure ? <X size={13} strokeWidth={2.5} aria-hidden="true" /> : null}
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -322,6 +366,7 @@ export function LiveChatPage({
   onClose,
   onOpenConnections,
   onActivityChange,
+  onWorkflowCreated,
 }: {
   runId?: string;
   runTitle?: string;
@@ -331,6 +376,7 @@ export function LiveChatPage({
   onClose: () => void;
   onOpenConnections: () => void;
   onActivityChange: (activity: 'idle' | 'working' | 'approval') => void;
+  onWorkflowCreated?: (runId: string) => void;
 }) {
   useLocale();
   const liveChat = window.hyperionDesktop?.liveChat;
@@ -479,6 +525,31 @@ export function LiveChatPage({
       ) {
         setPermissionMode(event.mode);
         modeVersion.current += 1;
+        return;
+      }
+      // Only main can emit this after the structured success receipt from the
+      // private Hyperion MCP server. Still bind it to this exact renderer
+      // thread, provider and unchanged canvas/context before letting it select
+      // the new workflow. A model mention, a stale event, or a user context
+      // change is not an authority to retarget the canvas.
+      if (event.type === 'workflow-created') {
+        const createdRunId =
+          typeof event.createdRunId === 'string' ? event.createdRunId : null;
+        const eventThreadId =
+          typeof event.threadId === 'string' ? event.threadId : null;
+        if (
+          createdRunId &&
+          event.runId === createdRunId &&
+          event.sourceRunId === runId &&
+          (canvasRunId ?? null) === runId &&
+          event.harness === selectedHarness &&
+          eventThreadId === threadId.current
+        ) {
+          conversations.current.set(runId, { prompt, thread });
+          contextChosen.current = true;
+          setContext({ runId: createdRunId });
+          onWorkflowCreated?.(createdRunId);
+        }
         return;
       }
       // A disposed session may finish emitting after the user changes context.
@@ -643,7 +714,15 @@ export function LiveChatPage({
         );
       }
     });
-  }, [liveChat, runId, selectedHarness]);
+  }, [
+    canvasRunId,
+    liveChat,
+    onWorkflowCreated,
+    prompt,
+    runId,
+    selectedHarness,
+    thread,
+  ]);
 
   useEffect(() => {
     const node = threadRef.current;

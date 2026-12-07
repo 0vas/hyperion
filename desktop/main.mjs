@@ -385,6 +385,44 @@ if (!app.requestSingleInstanceLock()) {
           throw new Error('Write a message shorter than 16,000 characters.');
         await getLiveChat().send(runId, text);
       });
+      ipcMain.handle(
+        'hyperion:live-chat:resume-after-decision',
+        async (event, runId, revision, coordinator, text) => {
+          validateDesktopSender(event);
+          liveRun(runId);
+          if (!Number.isSafeInteger(revision) || revision < 0)
+            throw new Error('A valid workflow revision is required.');
+          if (typeof coordinator !== 'string' || coordinator.length > 64)
+            throw new Error('A valid workflow coordinator is required.');
+          if (typeof text !== 'string' || !text.trim() || text.length > 16_000)
+            throw new Error(
+              'Write a continuation shorter than 16,000 characters.',
+            );
+          // Never call getLiveChat here: only an existing idle session may
+          // receive a continuation prompt.
+          if (!liveHarnessChat)
+            return { dispatched: false, reason: 'not-live' };
+          return liveHarnessChat.resumeAfterHumanDecision(
+            runId,
+            revision,
+            coordinator,
+            text,
+          );
+        },
+      );
+      ipcMain.handle(
+        'hyperion:live-chat:can-continue-after-decision',
+        (event, runId, coordinator) => {
+          validateDesktopSender(event);
+          liveRun(runId);
+          if (typeof coordinator !== 'string' || coordinator.length > 64)
+            throw new Error('A valid workflow coordinator is required.');
+          return !!liveHarnessChat?.canContinueAfterHumanDecision(
+            runId,
+            coordinator,
+          );
+        },
+      );
       ipcMain.handle('hyperion:live-chat:stop', async (event, runId) => {
         validateDesktopSender(event);
         liveRun(runId);
