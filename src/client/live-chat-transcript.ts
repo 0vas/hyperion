@@ -237,7 +237,5 @@ export function activityGroupStatus(
 }
 
 export function activityNeedsAttention(message: ThreadMessage): boolean {
-  return ['failed', 'abandoned'].includes(
-    message.activity?.status ?? '',
-  );
+  return ['failed', 'abandoned'].includes(message.activity?.status ?? '');
 }

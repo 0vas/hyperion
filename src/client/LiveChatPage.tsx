@@ -32,14 +32,50 @@ function ActivityGroup({ items }: { items: ThreadMessage[] }) {
       {displayItems.map((item) => {
         const activity = item.activity!;
         const technical = activity.error || activity.summary;
-        return <div className="live-chat-activity" key={item.id} data-testid="live-chat-activity-row" data-status={activity.status} aria-live={['failed', 'completed', 'succeeded', 'recovered'].includes(activity.status) ? 'polite' : undefined}>
-          <div className="live-chat-activity-row">
-            <ActivityStatusIndicator status={activity.status} label={t(activityStatusLabel(activity.status))} />
-            <span className="live-chat-activity-label">{localizePublicActionLabel(item.text, t) || t('Acción del proveedor')}</span>
-            {!['failed', 'abandoned'].includes(activity.status) && activity.summary && <span className="live-chat-activity-summary">{activity.summary}</span>}
+        return (
+          <div
+            className="live-chat-activity"
+            key={item.id}
+            data-testid="live-chat-activity-row"
+            data-status={activity.status}
+            aria-live={
+              ['failed', 'completed', 'succeeded', 'recovered'].includes(
+                activity.status,
+              )
+                ? 'polite'
+                : undefined
+            }
+          >
+            <div className="live-chat-activity-row">
+              <ActivityStatusIndicator
+                status={activity.status}
+                label={t(activityStatusLabel(activity.status))}
+              />
+              <span className="live-chat-activity-label">
+                {localizePublicActionLabel(item.text, t) ||
+                  t('Acción del proveedor')}
+              </span>
+              {!['failed', 'abandoned'].includes(activity.status) &&
+                activity.summary && (
+                  <span className="live-chat-activity-summary">
+                    {activity.summary}
+                  </span>
+                )}
+            </div>
+            {technical && (
+              <details className="live-chat-activity-details">
+                <summary>
+                  {t(
+                    activity.status === 'recovered'
+                      ? 'Intento anterior'
+                      : 'Detalles técnicos',
+                  )}
+                </summary>
+                <pre>{technical}</pre>
+              </details>
+            )}
           </div>
-          {technical && <details className="live-chat-activity-details"><summary>{t(activity.status === 'recovered' ? 'Intento anterior' : 'Detalles técnicos')}</summary><pre>{technical}</pre></details>}
-        </div>;
+        );
       })}
     </div>
   );
@@ -55,9 +91,7 @@ function ActivityStatusIndicator({
   const success = ['success', 'completed', 'succeeded', 'recovered'].includes(
     status,
   );
-  const failure = ['error', 'failed', 'abandoned'].includes(
-    status,
-  );
+  const failure = ['error', 'failed', 'abandoned'].includes(status);
   return (
     <span
       className="live-chat-activity-state-indicator"
@@ -68,7 +102,9 @@ function ActivityStatusIndicator({
         <Check size={13} strokeWidth={2.5} aria-hidden="true" />
       ) : null}
       {failure ? <X size={13} strokeWidth={2.5} aria-hidden="true" /> : null}
-      {!success && !failure ? <Info size={13} strokeWidth={2} aria-hidden="true" /> : null}
+      {!success && !failure ? (
+        <Info size={13} strokeWidth={2} aria-hidden="true" />
+      ) : null}
       <span>{label}</span>
     </span>
   );

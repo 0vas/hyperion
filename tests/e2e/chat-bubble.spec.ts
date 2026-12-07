@@ -1359,7 +1359,9 @@ for (const locale of ['es', 'en'] as const) {
       });
       const panel = page.getByTestId('live-chat-page');
       const rows = panel.getByTestId('live-chat-activity-row');
-      await expect(rows.nth(0).locator('.live-chat-activity-label')).toContainText(
+      await expect(
+        rows.nth(0).locator('.live-chat-activity-label'),
+      ).toContainText(
         locale === 'es' ? 'Consultar el flujo' : 'Read the workflow',
       );
       await expect(
@@ -1371,20 +1373,30 @@ for (const locale of ['es', 'en'] as const) {
       await expect(
         rows.nth(0).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
-      await expect(rows.nth(1).locator('.live-chat-activity-label')).toContainText(
-        locale === 'es' ? 'Editar contenido' : 'Edit content',
-      );
+      await expect(
+        rows.nth(1).locator('.live-chat-activity-label'),
+      ).toContainText(locale === 'es' ? 'Editar contenido' : 'Edit content');
       await expect(
         rows.nth(1).getByTestId('live-chat-activity-status'),
-      ).toContainText(locale === 'es' ? 'No se pudo completar' : 'Couldn’t complete');
-      await expect(rows.nth(1).getByText(locale === 'es' ? 'Detalles técnicos' : 'Technical details')).toBeVisible();
+      ).toContainText(
+        locale === 'es' ? 'No se pudo completar' : 'Couldn’t complete',
+      );
+      await expect(
+        rows
+          .nth(1)
+          .getByText(
+            locale === 'es' ? 'Detalles técnicos' : 'Technical details',
+          ),
+      ).toBeVisible();
       await expect(
         rows.nth(1).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
       await expect(rows.nth(2)).toHaveAttribute('data-status', 'recovered');
       await expect(
         rows.nth(2).getByTestId('live-chat-activity-status'),
-      ).toContainText(locale === 'es' ? 'Completado tras reintento' : 'Completed after retry');
+      ).toContainText(
+        locale === 'es' ? 'Completado tras reintento' : 'Completed after retry',
+      );
       await expect(
         rows.nth(2).getByTestId('live-chat-activity-status').locator('svg'),
       ).toBeVisible();
