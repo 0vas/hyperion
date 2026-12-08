@@ -86,7 +86,7 @@ test('Actualizar y reiniciar requires consent, downloads under userData/updates,
     ['relaunch'],
     ['quit'],
   ]);
-  assert.deepEqual(progress, [0.5, 1, -1]);
+  assert.deepEqual(progress, [0.5, 1, 0, -1]);
 });
 
 test('Windows Actualizar y reiniciar applies then quits without app.relaunch', async () => {
@@ -119,6 +119,62 @@ test('Windows Actualizar y reiniciar applies then quits without app.relaunch', a
     calls.map((c) => c[0]),
     ['download', 'mark-refresh', 'apply', 'quit'],
   );
+});
+
+test('macOS names the indeterminate signature-and-integrity phase without permitting an early apply', async () => {
+  const calls = [];
+  const progress = [];
+  const titles = [];
+  let finishApply;
+  let applied;
+  const applying = new Promise((resolve) => {
+    applied = resolve;
+  });
+  const window = {
+    isDestroyed: () => false,
+    getTitle: () => 'Hyperion — Your work, step by step',
+    setTitle: (title) => titles.push(title),
+    setProgressBar: (...args) => progress.push(args),
+  };
+  const controller = createUpdateController({
+    platform: 'darwin',
+    app: {
+      ...app,
+      relaunch: () => calls.push(['relaunch']),
+      quit: () => calls.push(['quit']),
+    },
+    markRefresh: () => calls.push(['mark-refresh']),
+    getWindow: () => window,
+    check: async () => update,
+    dialog: { showMessageBox: async () => ({ response: 0 }) },
+    download: async () => calls.push(['download']),
+    apply: async () =>
+      new Promise((resolve) => {
+        finishApply = resolve;
+        applied();
+      }),
+    shell: { showItemInFolder: () => {} },
+  });
+
+  const checking = controller.check();
+  await applying;
+  assert.deepEqual(titles, ['Hyperion — Verificando firma e integridad…']);
+  assert.deepEqual(progress, [[0, { mode: 'indeterminate' }]]);
+  assert.deepEqual(calls, [['download'], ['mark-refresh']]);
+
+  finishApply();
+  await checking;
+  assert.deepEqual(titles, [
+    'Hyperion — Verificando firma e integridad…',
+    'Hyperion — Your work, step by step',
+  ]);
+  assert.deepEqual(progress, [[0, { mode: 'indeterminate' }], [-1]]);
+  assert.deepEqual(calls, [
+    ['download'],
+    ['mark-refresh'],
+    ['relaunch'],
+    ['quit'],
+  ]);
 });
 
 test('Ahora no and cancelled save-as never download or apply', async () => {

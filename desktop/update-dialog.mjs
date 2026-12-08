@@ -11,6 +11,28 @@ function channelLabel(channel) {
   return 'Preview';
 }
 
+function beginMacVerificationPhase(window, t) {
+  if (!window || window.isDestroyed()) return () => {};
+  const previousTitle =
+    typeof window.getTitle === 'function' ? window.getTitle() : undefined;
+  if (typeof window.setTitle === 'function')
+    window.setTitle(`Hyperion — ${t('Verificando firma e integridad…')}`);
+  // This is intentionally indeterminate: codesign has no trustworthy percent
+  // complete signal. It communicates the current safety gate without implying
+  // that an installer is ready or that validation can be skipped.
+  if (typeof window.setProgressBar === 'function')
+    window.setProgressBar(0, { mode: 'indeterminate' });
+  return () => {
+    if (
+      previousTitle !== undefined &&
+      window &&
+      !window.isDestroyed() &&
+      typeof window.setTitle === 'function'
+    )
+      window.setTitle(previousTitle);
+  };
+}
+
 export function createUpdateController({
   t = (message, values = {}) =>
     message.replace(/\{(\d+)\}/g, (match, key) =>
@@ -124,6 +146,10 @@ export function createUpdateController({
           if (done.response === 0) shell.showItemInFolder(destination);
           return;
         }
+        const endVerificationPhase =
+          platform === 'darwin'
+            ? beginMacVerificationPhase(window, t)
+            : () => {};
         try {
           await relaunch(destination);
         } catch (error) {
@@ -138,6 +164,8 @@ export function createUpdateController({
             defaultId: 0,
           });
           if (failed.response === 0) shell.showItemInFolder(destination);
+        } finally {
+          endVerificationPhase();
         }
       } catch (error) {
         if (!controller?.signal.aborted && (manual || controller))
