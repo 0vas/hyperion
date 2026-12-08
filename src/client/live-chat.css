@@ -581,6 +581,7 @@
   background: color-mix(in srgb, var(--gold) 8%, var(--stone));
 }
 .live-chat-harness-mark {
+  --harness-accent: #84600f;
   display: inline-flex;
   flex: 0 0 auto;
   width: 24px;
@@ -588,9 +589,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  border: 1px solid #9a6d21;
+  border: 1px solid var(--line);
+  box-shadow: inset 2px 0 0 var(--harness-accent);
   color: #684308;
-  background: #fff3d5;
+  background: color-mix(in srgb, var(--stone) 88%, transparent);
 }
 .live-chat-harness-mark svg {
   display: block;
@@ -598,19 +600,16 @@
   height: 16px;
 }
 .live-chat-harness-mark.claude {
-  border-color: #a95e39;
+  --harness-accent: #a95e39;
   color: #7b371d;
-  background: #ffeadc;
 }
 .live-chat-harness-mark.cursor {
-  border-color: #587cbd;
+  --harness-accent: #587cbd;
   color: #294c84;
-  background: #e2edff;
 }
 .live-chat-harness-mark.antigravity {
-  border-color: #8960c0;
+  --harness-accent: #8960c0;
   color: #5e358e;
-  background: #f0e6ff;
 }
 .live-chat-harness-trigger-label {
   min-width: 0;
@@ -709,7 +708,7 @@
 }
 .live-chat-harness-availability.missing,
 .live-chat-harness-availability.invalid-selection {
-  color: var(--gold);
+  color: #76530e;
 }
 [data-theme='dark'] .live-chat-harness-status-dot.ready {
   background: #74d6a0;
@@ -718,24 +717,26 @@
   color: #74d6a0;
 }
 [data-theme='dark'] .live-chat-harness-mark {
-  border-color: #e2b85d;
+  --harness-accent: #e2b85d;
+  border-color: #64727d;
   color: #ffe6a4;
-  background: #413316;
+  background: color-mix(in srgb, var(--stone) 86%, transparent);
 }
 [data-theme='dark'] .live-chat-harness-mark.claude {
-  border-color: #e5a17c;
+  --harness-accent: #e5a17c;
   color: #ffd5bd;
-  background: #4b3125;
 }
 [data-theme='dark'] .live-chat-harness-mark.cursor {
-  border-color: #8bb7ff;
+  --harness-accent: #8bb7ff;
   color: #d5e5ff;
-  background: #263b5b;
 }
 [data-theme='dark'] .live-chat-harness-mark.antigravity {
-  border-color: #c5a2f8;
+  --harness-accent: #c5a2f8;
   color: #ecdcff;
-  background: #453062;
+}
+[data-theme='dark'] .live-chat-harness-availability.missing,
+[data-theme='dark'] .live-chat-harness-availability.invalid-selection {
+  color: #f6cf6a;
 }
 [data-theme='dark'] .live-chat-page {
   border-color: #64727d;
@@ -784,6 +785,18 @@
 .live-chat-page :is(button, select, summary, [role='log']):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
+}
+.live-chat-harness-trigger:focus-visible,
+.live-chat-harness-option:focus-visible {
+  outline-color: #76530e;
+}
+.live-chat-harness-trigger:disabled,
+.live-chat-harness-option:disabled {
+  cursor: not-allowed;
+}
+[data-theme='dark'] .live-chat-harness-trigger:focus-visible,
+[data-theme='dark'] .live-chat-harness-option:focus-visible {
+  outline-color: #f6cf6a;
 }
 .live-chat-notice {
   display: flex;

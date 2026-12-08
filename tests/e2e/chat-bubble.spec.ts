@@ -890,8 +890,8 @@ test('harness marks stay recognisable and keyboard-visible in both themes', asyn
     await page.addInitScript(() => {
       const harnesses = [
         { id: 'codex', label: 'Codex', status: 'ready' },
-        { id: 'claude', label: 'Claude Code', status: 'ready' },
-        { id: 'cursor', label: 'Cursor Agent', status: 'ready' },
+        { id: 'claude', label: 'Claude Code', status: 'missing' },
+        { id: 'cursor', label: 'Cursor Agent', status: 'invalid-selection' },
         { id: 'antigravity', label: 'Antigravity', status: 'ready' },
       ];
       Object.defineProperty(window, 'hyperionDesktop', {
@@ -915,32 +915,74 @@ test('harness marks stay recognisable and keyboard-visible in both themes', asyn
     const panel = page.getByTestId('live-chat-page');
     const trigger = panel.getByTestId('live-chat-harness-trigger');
 
-    for (const theme of ['light', 'dark'] as const) {
-      await page.evaluate(
-        (value) => (document.documentElement.dataset.theme = value),
-        theme,
-      );
-      await trigger.click();
-      const menu = panel.getByTestId('live-chat-harness-menu');
-      for (const id of ['codex', 'claude', 'cursor', 'antigravity']) {
-        const option = panel.getByTestId(`live-chat-harness-${id}`);
-        const mark = option.locator('.live-chat-harness-mark');
-        await expect(mark.locator('svg')).toBeVisible();
-        await expect(mark).toHaveCSS('border-top-style', 'solid');
-        await expectReadableText(mark, { min: 3 });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of ['light', 'dark'] as const) {
+        await page.evaluate(
+          (value) => (document.documentElement.dataset.theme = value),
+          theme,
+        );
+        await expectReadableText(trigger.locator('.live-chat-harness-mark'), {
+          min: 4.5,
+        });
+        await trigger.hover();
+        await expect(trigger).toHaveCSS('border-top-style', 'solid');
+        await trigger.click();
+        const menu = panel.getByTestId('live-chat-harness-menu');
+        await expect(menu).toHaveAccessibleName('Choose local AI');
+        const markBackgrounds = new Set<string>();
+        for (const id of ['codex', 'claude', 'cursor', 'antigravity']) {
+          const option = panel.getByTestId(`live-chat-harness-${id}`);
+          const mark = option.locator('.live-chat-harness-mark');
+          await expect(mark.locator('svg')).toBeVisible();
+          await expect(mark).toHaveCSS('border-top-style', 'solid');
+          await expectReadableText(mark, { min: 4.5 });
+          markBackgrounds.add(
+            await mark.evaluate(
+              (node) => getComputedStyle(node).backgroundColor,
+            ),
+          );
+        }
+        expect(markBackgrounds.size).toBe(1);
+        const selected = panel.getByTestId('live-chat-harness-codex');
+        await expect(selected).toHaveAttribute('aria-checked', 'true');
+        await expect(selected).toHaveCSS('border-top-style', 'solid');
+        await trigger.press('Tab');
+        await expect(selected).toBeFocused();
+        await expect(selected).toHaveCSS('outline-style', 'solid');
+        await expectReadableText(selected, {
+          property: 'outlineColor',
+          min: 3,
+        });
+        expect(
+          await menu.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        ).toBe(true);
+        expect(
+          await panel.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        ).toBe(true);
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include('#hyperion-chat-panel')
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath(`harness-marks-${theme}-${width}.png`),
+        });
+        await trigger.press('Escape');
+        await expect(trigger).toBeFocused();
+        await trigger.evaluate((button: HTMLButtonElement) => {
+          button.disabled = true;
+        });
+        await expect(trigger).toBeDisabled();
+        await expectReadableText(trigger.locator('.live-chat-harness-mark'), {
+          min: 4.5,
+        });
+        await trigger.evaluate((button: HTMLButtonElement) => {
+          button.disabled = false;
+        });
       }
-      const selected = panel.getByTestId('live-chat-harness-codex');
-      await trigger.press('Tab');
-      await expect(selected).toBeFocused();
-      await expect(selected).toHaveCSS('outline-style', 'solid');
-      expect(
-        await menu.evaluate((node) => node.scrollWidth <= node.clientWidth),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath(`harness-marks-${theme}.png`),
-      });
-      await trigger.press('Escape');
-      await expect(trigger).toBeFocused();
     }
   } finally {
     await context.close();
