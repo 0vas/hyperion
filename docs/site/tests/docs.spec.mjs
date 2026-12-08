@@ -283,8 +283,18 @@ test('a new reader can find setup and search for retry', async ({ page }) => {
     'href',
     `https://github.com/0vas/hyperion/releases/tag/v${publishedRelease.version}`,
   );
-  await page.getByRole('button', { name: /Buscar/ }).click();
-  await page.locator('#localsearch-input').fill('Reintentar');
+  await page.goto('/hyperion/en/guia/primeros-pasos.html');
+  await expect(
+    page.getByRole('link', {
+      name: 'Download Hyperion Desktop Beta',
+      exact: true,
+    }),
+  ).toHaveAttribute(
+    'href',
+    `https://github.com/0vas/hyperion/releases/tag/v${publishedRelease.version}`,
+  );
+  await page.getByRole('button', { name: /Search/ }).click();
+  await page.locator('#localsearch-input').fill('Retry');
   await expect(page.locator('.VPLocalSearchBox a').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#localsearch-input')).not.toBeVisible();
