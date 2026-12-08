@@ -213,7 +213,7 @@ An agent creates a linked run with `POST /api/runs` using `{commandId, plan, par
 
 The child records immutable `origin: {runId, revision, title}`. The parent's snapshot, revision and events remain unchanged. SQLite records the relationship atomically with the child and receipt. Each parent supports up to 32 direct continuations. Read responses project `links.previous` and `links.next[]`, each with `id`, `title`, `status` and `request`. SSE refreshes these links without inventing a parent revision. These navigation links sit outside the executable DAG: the canvas connects the prior end to the new start, and both runs retain independent states and coordinators.
 
-Included in Desktop **2026.11.20.1708 UTC · Preview**. Older installers require an update to provide these endpoints. Phase 0 UI keeps **Copiar petición para el chat** and hides **Enviar** until a host-configured send/`ResumeConnector` path exists — MCP alone does not wake a closed chat. Linked-cycle canvas drafts are not auto-pushed.
+Included in Desktop **2026.11.20.1708 UTC · Preview**. Older installers require an update to provide these endpoints. For a completed run, Desktop can transfer a human-authored linked-cycle draft into its local chat composer; the human still reviews and presses **Send**. Web keeps **Copiar petición para el chat**. Neither path auto-pushes the draft, wakes a closed chat, or creates a child run; MCP alone does not wake a closed chat.
 
 ## Outbound host prompts (ADR 0036 PR1)
 

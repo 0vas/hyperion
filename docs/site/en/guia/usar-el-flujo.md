@@ -34,16 +34,16 @@ The persistent global selector ships in Beta **2026.11.26.1345**. Beta **2026.11
 
 Select a task in the top navigation and use **Enfocar tarea** (Focus task). **Seguir actividad** (Follow activity) keeps active work in view. Settings offer vertical or horizontal layouts and light or dark themes. Expand jobs to see their steps.
 
-| Signal         | Meaning                                         |
-| -------------- | ----------------------------------------------- |
-| Green start    | Process entry                                   |
-| Yellow gateway | Splits or joins paths                           |
-| Red end        | Process closure; not necessarily an error       |
-| Green task     | Completed                                       |
-| Blue task      | Ready for the agent or running; read its status |
-| Amber task     | Needs your input                                |
-| Red task       | Failure or rejection                            |
-| Gray path      | Pending or skipped, depending on its stroke     |
+| Signal         | Meaning                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| Green start    | Process entry; in a simple dependency graph it is a visual anchor, not a step |
+| Yellow gateway | Splits or joins paths                                                         |
+| Red end        | Process closure; not necessarily an error                                     |
+| Green task     | Completed                                                                     |
+| Blue task      | Ready for the agent or running; read its status                               |
+| Amber task     | Needs your input                                                              |
+| Red task       | Failure or rejection                                                          |
+| Gray path      | Pending or skipped, depending on its stroke                                   |
 
 Paths reflect recorded progress. Animation does not prove that an agent is connected. Motion respects your system's reduced-motion preference.
 
@@ -105,7 +105,7 @@ The agent must register the file; Hyperion does not scan your disk or publish do
 
 Say in the same chat: “Now translate this guide into English.” The agent creates another linked run, and the graph shows **Previous end → new beginning**. Select a run card to navigate between them. The completed run keeps its decisions, files and history.
 
-**Continue from here**, at the end of the graph, helps you draft that request. **Copy request for chat** is the usual path (copy ≠ delivery). Paste into the connected chat; automatic send needs a send connector — MCP alone cannot wake the chat (**Send** hidden in this phase). The agent must create the linked run. Use plan revision for changes to unfinished work, or retry for a failed task.
+**Continue from here**, at the end of the graph, helps you draft that request. In Desktop, **Continue in chat** opens local chat with the request and parent workflow already prepared; review it and press **Send** yourself. It does not deliver automatically or alter the completed workflow: the agent creates the linked run after receiving it. **Copy request for chat** remains available in Desktop and is the web path (copy ≠ delivery). MCP alone cannot wake a closed chat. Use plan revision for changes to unfinished work, or retry for a failed task.
 
 ::: info Availability
 The **2026.11.20.1708 UTC · Preview** installers include the Desktop local chat for Codex, Claude Code, Cursor Agent and Antigravity, a complex inert HTML artifact for exercising isolated preview rendering, compact typed artifact bubbles with complete accessible names without splitting or truncating filenames, gateway evidence with human routes and destinations (sandboxed HTML/SVG preview), the **Jobs** switch, the standard frame, and linked runs. [Download the new version](primeros-pasos.md) if you are using an older one.

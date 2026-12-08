@@ -7,7 +7,11 @@ import {
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { chooseFromAppMenu, openAppMenu } from './app-menu';
-import { mockConnectionHome, setAppearance } from './connection-fixtures';
+import {
+  expectReadableText,
+  mockConnectionHome,
+  setAppearance,
+} from './connection-fixtures';
 
 const credentials = () =>
   JSON.parse(readFileSync('.hyperion-e2e/credentials.json', 'utf8')) as {
@@ -866,6 +870,78 @@ test('opening Connections closes the Desktop chat instead of layering panels', a
       'aria-expanded',
       'false',
     );
+  } finally {
+    await context.close();
+  }
+});
+
+test('harness marks stay recognisable and keyboard-visible in both themes', async ({
+  browser,
+}, testInfo) => {
+  const context = await browser.newContext({
+    userAgent: 'Hyperion synthetic Electron/44.0',
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  try {
+    await mockConnectionHome(page);
+    await setAppearance(page, 'light', 'en');
+    await page.addInitScript(() => {
+      const harnesses = [
+        { id: 'codex', label: 'Codex', status: 'ready' },
+        { id: 'claude', label: 'Claude Code', status: 'ready' },
+        { id: 'cursor', label: 'Cursor Agent', status: 'ready' },
+        { id: 'antigravity', label: 'Antigravity', status: 'ready' },
+      ];
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'en', locale: 'en' }),
+          onLanguageChanged: () => () => {},
+          liveChat: {
+            harnesses: async () => ({ selected: 'codex', harnesses }),
+            selectHarness: async (selected: string) => ({
+              selected,
+              harnesses,
+            }),
+            onEvent: () => () => {},
+          },
+        },
+      });
+    });
+    await page.goto('/');
+    await page.getByTestId('chat-bubble').click();
+    const panel = page.getByTestId('live-chat-page');
+    const trigger = panel.getByTestId('live-chat-harness-trigger');
+
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate(
+        (value) => (document.documentElement.dataset.theme = value),
+        theme,
+      );
+      await trigger.click();
+      const menu = panel.getByTestId('live-chat-harness-menu');
+      for (const id of ['codex', 'claude', 'cursor', 'antigravity']) {
+        const option = panel.getByTestId(`live-chat-harness-${id}`);
+        const mark = option.locator('.live-chat-harness-mark');
+        await expect(mark.locator('svg')).toBeVisible();
+        await expect(mark).toHaveCSS('border-top-style', 'solid');
+        await expectReadableText(mark, { min: 3 });
+      }
+      const selected = panel.getByTestId('live-chat-harness-codex');
+      await trigger.press('Tab');
+      await expect(selected).toBeFocused();
+      await expect(selected).toHaveCSS('outline-style', 'solid');
+      expect(
+        await menu.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+      await page.screenshot({
+        path: testInfo.outputPath(`harness-marks-${theme}.png`),
+      });
+      await trigger.press('Escape');
+      await expect(trigger).toBeFocused();
+    }
   } finally {
     await context.close();
   }

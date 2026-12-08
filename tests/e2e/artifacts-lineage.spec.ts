@@ -268,9 +268,44 @@ test('English artifacts and continuation are usable on narrow light and dark lay
       colorScheme,
       viewport: { width: 390, height: 844 },
       reducedMotion: 'reduce',
+      userAgent: 'Hyperion synthetic Electron/44.0',
     });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      const calls: Array<{ method: string; runId: string | null }> = [];
+      Object.defineProperty(window, 'hyperionDesktop', {
+        configurable: true,
+        value: {
+          getLanguage: async () => ({ preference: 'en', locale: 'en' }),
+          onLanguageChanged: () => () => {},
+          liveChat: {
+            harnesses: async () => ({
+              selected: 'codex',
+              harnesses: [{ id: 'codex', label: 'Codex', status: 'ready' }],
+            }),
+            connect: async (runId: string | null) => {
+              calls.push({ method: 'connect', runId });
+              return { connected: true };
+            },
+            send: async (runId: string | null) => {
+              calls.push({ method: 'send', runId });
+            },
+            onEvent: () => () => {},
+          },
+        },
+      });
+      Object.defineProperty(window, 'nextCycleChatCalls', {
+        configurable: true,
+        value: calls,
+      });
+    });
     await page.goto(`http://127.0.0.1:4318/?run=${run.id}`);
+    await expect(page.getByTestId('canvas-start-anchor')).toBeVisible();
+    await expect(
+      page.locator(
+        '.react-flow__edge[data-id="canvas:start-anchor:work"] path.react-flow__edge-path',
+      ),
+    ).toHaveAttribute('d', /^M.+/);
     await page
       .getByRole('button', {
         name: 'View artifacts: Prepare file',
@@ -305,6 +340,29 @@ test('English artifacts and continuation are usable on narrow light and dark lay
     await expect(
       page.getByRole('heading', { name: 'A new beginning', exact: true }),
     ).toBeVisible();
+    await page
+      .getByLabel('What would you like to do next?')
+      .fill('Translate it');
+    await page
+      .getByRole('button', { name: 'Continue in chat', exact: true })
+      .click();
+    const panel = page.getByTestId('live-chat-page');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('#live-chat-context')).toHaveValue(run.id);
+    await expect(panel.locator('#live-chat-prompt')).toContainText(
+      'Translate it',
+    );
+    await expect(panel.locator('#live-chat-prompt')).toContainText(run.id);
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              nextCycleChatCalls: Array<{ method: string }>;
+            }
+          ).nextCycleChatCalls,
+      ),
+    ).toEqual([]);
     await context.close();
   }
 });

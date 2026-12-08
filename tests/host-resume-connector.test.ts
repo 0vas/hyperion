@@ -52,7 +52,7 @@ test('wake Enviar gate follows host connector + harness match', () => {
   );
 });
 
-test('App wires continuation Enviar to outbound enqueue and keeps new-beginning hidden', () => {
+test('App wires continuation Enviar to outbound enqueue and keeps linked-cycle sending explicit', () => {
   const source = readFileSync(resolve('src/client/App.tsx'), 'utf8');
   assert.match(source, /readHostResumeConnector/);
   assert.match(source, /outboundSendConfiguredFromResumeConnector/);
@@ -64,7 +64,10 @@ test('App wires continuation Enviar to outbound enqueue and keeps new-beginning 
     /Continuación encolada para el conector\. Eso no significa que el agente haya ejecutado el trabajo\./,
   );
   assert.match(source, /sendWakeContinuation/);
-  // New-beginning / linked_cycle still hard-gated off.
-  assert.match(source, /linked_cycle_prompt Enviar is a later cut/);
+  // A completed-run draft may move into the Desktop composer, but it remains
+  // human-triggered and does not become an outbound queue delivery.
+  assert.match(source, /continuationDraft=\{chatDraft\}/);
+  assert.match(source, /Continuar en el chat/);
+  assert.doesNotMatch(source, /kind: 'linked_cycle_prompt'/);
   assert.doesNotMatch(source, /ADR 0036/);
 });

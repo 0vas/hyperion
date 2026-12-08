@@ -9,10 +9,10 @@ import {
   Square,
   X,
 } from 'lucide-react';
-import antigravityMark from './brands/antigravity.svg';
-import claudeMark from './brands/claude.svg';
-import codexMark from './brands/codex.svg';
-import cursorMark from './brands/cursor.svg';
+import antigravityMark from './brands/antigravity.svg?raw';
+import claudeMark from './brands/claude.svg?raw';
+import codexMark from './brands/codex.svg?raw';
+import cursorMark from './brands/cursor.svg?raw';
 import { t, useLocale } from './i18n';
 import {
   activityStatusLabel,
@@ -158,7 +158,11 @@ function HarnessMark({ id }: { id: string }) {
   const src = HARNESS_MARKS[id];
   return (
     <span className={`live-chat-harness-mark ${id}`} aria-hidden="true">
-      {src ? <img src={src} alt="" /> : <span>{id.slice(0, 1)}</span>}
+      {src ? (
+        <span dangerouslySetInnerHTML={{ __html: src }} />
+      ) : (
+        <span>{id.slice(0, 1)}</span>
+      )}
     </span>
   );
 }
@@ -350,6 +354,7 @@ export function LiveChatPage({
   onOpenConnections,
   onActivityChange,
   onWorkflowCreated,
+  continuationDraft,
 }: {
   runId?: string;
   runTitle?: string;
@@ -360,6 +365,11 @@ export function LiveChatPage({
   onOpenConnections: () => void;
   onActivityChange: (activity: 'idle' | 'working' | 'approval') => void;
   onWorkflowCreated?: (runId: string) => void;
+  continuationDraft?: {
+    sourceRunId: string;
+    text: string;
+    nonce: number;
+  } | null;
 }) {
   useLocale();
   const liveChat = window.hyperionDesktop?.liveChat;
@@ -401,6 +411,7 @@ export function LiveChatPage({
   const currentAssistantIds = useRef(new Set<string>());
   const permissionFocus = useRef<string | null>(null);
   const modeVersion = useRef(0);
+  const appliedContinuationDraft = useRef(0);
 
   useEffect(() => {
     if (!contextChosen.current) {
@@ -423,6 +434,54 @@ export function LiveChatPage({
     pendingApproval ||
     uncertain ||
     status === 'connecting';
+
+  // A completed workflow stays immutable. This is an explicit, user-triggered
+  // handoff into the local composer for a prospective linked run — never a
+  // background message or a substitute for an actual send click.
+  useEffect(() => {
+    if (
+      !continuationDraft ||
+      continuationDraft.nonce === appliedContinuationDraft.current ||
+      continuationDraft.sourceRunId !== canvasRunId ||
+      contextLocked
+    )
+      return;
+    const sourceRunId = continuationDraft.sourceRunId;
+    const saved = conversations.current.get(sourceRunId);
+    const previousPrompt =
+      runId === sourceRunId ? prompt : (saved?.prompt ?? '');
+    if (runId !== sourceRunId) {
+      conversations.current.set(runId, { prompt, thread });
+      contextChosen.current = true;
+      setContext({ runId: sourceRunId, title: runTitle });
+      setThread(saved?.thread ?? []);
+      setStatus('disconnected');
+      setSetupMessage(null);
+      setAuthRequired(false);
+      threadId.current = null;
+      lastSubmitted.current = '';
+      followBottom.current = true;
+    }
+    setPrompt(
+      previousPrompt.trim()
+        ? `${previousPrompt}\n\n${continuationDraft.text}`
+        : continuationDraft.text,
+    );
+    setNotice(
+      t(
+        'La continuación está lista en el chat. Revísala y envíala cuando estés listo.',
+      ),
+    );
+    appliedContinuationDraft.current = continuationDraft.nonce;
+  }, [
+    canvasRunId,
+    contextLocked,
+    continuationDraft,
+    prompt,
+    runId,
+    runTitle,
+    thread,
+  ]);
 
   useEffect(() => {
     if (contextLocked) setHarnessMenuOpen(false);

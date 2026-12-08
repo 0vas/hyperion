@@ -34,16 +34,16 @@ El selector global persistente está publicado en la Beta **2026.11.26.1345**. L
 
 Selecciona una tarea en la navegación superior y usa **Enfocar tarea**. **Seguir actividad** mantiene cerca el trabajo activo. En Ajustes puedes elegir orientación vertical u horizontal y el tema; los trabajos agrupan pasos que puedes desplegar.
 
-| Señal              | Qué significa                                      |
-| ------------------ | -------------------------------------------------- |
-| Inicio verde       | Punto de partida                                   |
-| Compuerta amarilla | Divide o reúne caminos                             |
-| Fin rojo           | Cierre del proceso, no necesariamente un error     |
-| Tarea verde        | Completada                                         |
-| Tarea azul         | Lista para el agente o en ejecución; lee su estado |
-| Tarea ámbar        | Requiere tu intervención                           |
-| Tarea roja         | Fallo o rechazo                                    |
-| Ruta gris          | Pendiente u omitida, según su trazo                |
+| Señal              | Qué significa                                                            |
+| ------------------ | ------------------------------------------------------------------------ |
+| Inicio verde       | Punto de partida; en dependencias simples es un ancla visual, no un paso |
+| Compuerta amarilla | Divide o reúne caminos                                                   |
+| Fin rojo           | Cierre del proceso, no necesariamente un error                           |
+| Tarea verde        | Completada                                                               |
+| Tarea azul         | Lista para el agente o en ejecución; lee su estado                       |
+| Tarea ámbar        | Requiere tu intervención                                                 |
+| Tarea roja         | Fallo o rechazo                                                          |
+| Ruta gris          | Pendiente u omitida, según su trazo                                      |
 
 Las rutas muestran el avance registrado. La animación no garantiza que el agente siga conectado. El movimiento se reduce si así lo configuras en el sistema.
 
@@ -109,7 +109,7 @@ El agente debe registrar el archivo; Hyperion no recorre tu disco ni publica doc
 
 Puedes decir en el mismo chat: «Ahora traduce esta guía al inglés». El agente crea otro recorrido enlazado, y el gráfico muestra **Fin anterior → nuevo inicio**. Pulsa la tarjeta del recorrido para navegar entre ambos. El flujo terminado conserva sus decisiones, archivos e historial.
 
-**Continuar desde aquí**, al final del gráfico, te ayuda a preparar esa petición. **Copiar petición para el chat** es el camino habitual (copiar ≠ entregar). Pega la petición en el chat conectado; el envío automático requiere un conector de envío — MCP solo no despierta el chat (**Enviar** oculto en esta fase). El agente debe crear el recorrido enlazado. Si el proceso sigue abierto y necesitas cambiarlo, usa la revisión del plan; si falló una tarea, usa reintentar.
+**Continuar desde aquí**, al final del gráfico, te ayuda a preparar esa petición. En Desktop, **Continuar en el chat** abre el chat local con la petición y el flujo padre ya preparados; revísala y pulsa **Enviar**. No entrega el mensaje sola ni cambia el flujo completado: el agente crea el recorrido enlazado después de recibirla. **Copiar petición para el chat** sigue disponible en Desktop y es el camino en web (copiar ≠ entregar). MCP solo no despierta un chat cerrado. Si el proceso sigue abierto y necesitas cambiarlo, usa la revisión del plan; si falló una tarea, usa reintentar.
 
 ::: info Disponibilidad
 Los instaladores **2026.11.20.1708 UTC · Preview** incluyen el chat local Desktop para Codex, Claude Code, Cursor Agent y Antigravity, un artefacto HTML complejo e inerte para probar la vista previa aislada, burbujas compactas tipadas con nombres completos accesibles sin cortes y resultados de compuertas con rutas y destinos humanos (vista previa HTML/SVG aislada), el interruptor **Trabajos**, el marco estándar y recorridos enlazados. [Descarga la nueva versión](primeros-pasos.md) si conservas una anterior.

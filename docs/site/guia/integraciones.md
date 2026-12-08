@@ -100,7 +100,7 @@ No compartas archivos de credenciales ni tokens al reportar un error.
 
 Consulta [Pausa y reanudación](./reanudacion.md) para distinguir conexión MCP de reactivación de sesiones.
 
-Sin un conector de reanudación instalado, tu respuesta se guarda localmente. El agente puede recibirla mientras espera con la integración; un chat que terminó necesita un nuevo mensaje. Usa **Copiar continuación** en el canvas y envíalo en el chat. Tras un flujo completado, **Copiar petición para el chat** en «Un nuevo inicio» tampoco notifica al agente; el envío automático exige un conector de envío (MCP solo no despierta el chat). [Más sobre la continuidad](./usar-el-flujo.md#retomar-el-trabajo).
+Sin un conector de reanudación instalado, tu respuesta se guarda localmente. El agente puede recibirla mientras espera con la integración; un chat que terminó necesita un nuevo mensaje. Usa **Copiar continuación** en el canvas y envíalo en el chat. Tras un flujo completado, Desktop puede abrir el chat local con la petición de «Un nuevo inicio» ya preparada; revisa y pulsa **Enviar** para iniciar un turno nuevo. Eso no despierta un chat cerrado ni crea el flujo hijo por sí solo. En web, **Copiar petición para el chat** no notifica al agente. [Más sobre la continuidad](./usar-el-flujo.md#retomar-el-trabajo).
 
 ## Antigravity
 

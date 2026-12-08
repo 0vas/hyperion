@@ -237,7 +237,7 @@ hyperion create /absolute/path/next-plan.json new-user-request-id --from COMPLET
 
 The portable skill's `guide` command accepts the same `--from` flag. MCP uses `hyperion_create_run` with `parentRunId`, `commandId` and the new `plan`. See [the sample plan](../examples/continue-guide.json). The new request must be real, not inferred from completion or elapsed time. The previous run remains completed; each canvas links to the other. This is separate from retrying an attempt or reconnecting a suspended chat. No provider gets automatic wakeup merely by supporting MCP.
 
-These artifact and cycle APIs ship in the **2026.11.20.1708 UTC · Preview** installers. Reconnect the harness after updating Desktop so it can load the new tools. A linked-cycle draft on the canvas does not notify the host by itself: the human uses **Copiar petición para el chat**. Continuation **Enviar** enqueues only when the host supplies a `connectorSchema`-valid ResumeConnector; MCP alone does not wake a closed chat. Native provider send connectors are not certified.
+These artifact and cycle APIs ship in the **2026.11.20.1708 UTC · Preview** installers. Reconnect the harness after updating Desktop so it can load the new tools. A completed-run linked-cycle draft can be transferred into the Desktop local chat composer; the human reviews and presses **Send** to start a new local turn. In web, the human uses **Copiar petición para el chat**. Neither action auto-sends, creates the child, or wakes a closed chat. Continuation **Enviar** for a saved human answer still enqueues only when the host supplies a `connectorSchema`-valid ResumeConnector; MCP alone does not wake a closed chat. Native provider send connectors are not certified.
 
 ## Upgrading the local runtime
 

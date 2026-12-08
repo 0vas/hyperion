@@ -162,7 +162,7 @@ La integración actualizada mantiene la espera mientras respondes. El canvas no 
 
 ## Leer los colores y las flechas
 
-- **Inicio verde:** círculo de borde fino. **Compuertas amarillas:** rombos con +, X u ○. **Fin rojo:** círculo de borde grueso. Estos colores identifican el símbolo, no su estado.
+- **Inicio verde:** círculo de borde fino. En un gráfico simple de dependencias Hyperion muestra el mismo **Inicio** como ancla visual antes de las primeras tareas; no es un paso persistido ni cambia qué puede ejecutar el agente. **Compuertas amarillas:** rombos con +, X u ○. **Fin rojo:** círculo de borde grueso. Estos colores identifican el símbolo, no su estado.
 - **Verde:** paso completado y ruta recorrida.
 - **Azul:** «Espera al agente» indica una tarea habilitada; «En curso» indica que el agente inició la tarea.
 - **Ámbar:** el proceso espera tu intervención o está en pausa. La etiqueta distingue ambos casos.
@@ -247,7 +247,7 @@ Si se reintenta una tarea, los artefactos anteriores permanecen identificados po
 
 Después de completar el flujo puedes continuar la conversación, por ejemplo: «Ahora traduce esta guía al inglés». El agente crea un nuevo recorrido enlazado al anterior, con tu nueva petición y el contexto relevante. El canvas dibuja **Fin anterior → nuevo inicio** y permite navegar entre ambos. El trabajo completado conserva su historial.
 
-También puedes usar **Continuar desde aquí** al final del gráfico para preparar la nueva petición. **Copiar petición para el chat** siempre está disponible: pégala en el chat conectado. Copiar no notifica al agente ni crea el recorrido enlazado. El envío automático al chat requiere un conector de envío; MCP solo no despierta el chat (en esta fase **Enviar** no se muestra). Una continuación nueva no sirve para saltar una aprobación pendiente ni para recuperar una tarea atascada; esas situaciones usan los controles existentes.
+También puedes usar **Continuar desde aquí** al final del gráfico para preparar la nueva petición. En Desktop, **Continuar en el chat** abre el chat local con ese texto y el identificador del flujo padre ya preparados: revísalo y pulsa **Enviar** tú mismo. No crea ni modifica el flujo terminado, no manda nada automáticamente y el agente debe registrar el nuevo recorrido enlazado. **Copiar petición para el chat** sigue disponible en Desktop y es el único camino en web. Copiar no notifica al agente; MCP solo no despierta un chat cerrado. Una continuación nueva no sirve para saltar una aprobación pendiente ni para recuperar una tarea atascada; esas situaciones usan los controles existentes.
 
 La base de artefactos, el artefacto HTML complejo e inerte para la vista previa aislada, las burbujas compactas tipadas con nombres completos sin cortes, los resultados de compuertas con rutas y destinos humanos, el interruptor **Trabajos**, el marco estándar, los recorridos enlazados y el chat Desktop local multiharness están incluidos en el instalador **2026.11.20.1708 UTC · Preview**. El chat no da shell arbitrario, reanudación automática, recuperación durable de transcript ni paridad certificada en todos los proveedores; el canvas conserva las decisiones humanas. En Desktop empaquetado, al arrancar Hyperion puede avisar si conviene actualizar (CalVer y canal); no bloquea el uso. También puedes actualizar desde [la página de descarga](conexion.md) o desde **Hyperion → Buscar actualizaciones…** (**Actualizar y reiniciar** aplica el instalador verificado y reinicia; también puedes solo descargarlo). El canvas web no hace auto-check.
 

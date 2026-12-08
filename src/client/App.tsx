@@ -95,6 +95,7 @@ import {
 } from './flow-visuals';
 import { CurrentEdge } from './CurrentEdge';
 import { BpmnSymbol } from './BpmnSymbol';
+import { StartAnchorNode } from './StartAnchorNode';
 import { HumanForm } from './HumanForm';
 import { draftFromOutputValues, parseField } from './decision-form';
 import { canvasInsets, previewTileBreakpoint, resultadoDock } from './viewport';
@@ -231,6 +232,7 @@ const stepViewToResultado = (view: StepView): ResultadoSection =>
         : 'evidence';
 const isControl = (step: Step) =>
   ['start', 'end', 'gateway'].includes(step.kind);
+type ChatDraft = { sourceRunId: string; text: string; nonce: number };
 const gatewayLabels = localizedLabels({
   parallel: 'Paralela',
   exclusive: 'Exclusiva',
@@ -590,6 +592,7 @@ const nodeTypes = {
   step: StepNode,
   job: JobNode,
   lineage: RunLinkNode,
+  startAnchor: StartAnchorNode,
   preview: PreviewNode,
 };
 function FitCanvas({ view }: { view: string }) {
@@ -853,6 +856,8 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isElectron = navigator.userAgent.includes('Electron/');
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState<ChatDraft | null>(null);
+  const chatDraftNonce = useRef(0);
   const [chatActivity, setChatActivity] = useState<
     'idle' | 'working' | 'approval'
   >('idle');
@@ -1445,6 +1450,60 @@ export function App() {
       }),
     );
     const horizontal = preferences.orientation === 'horizontal';
+    const roots = displayed.filter((item) => !item.dependencies.length);
+    // Dependency graphs are valid without the bpmn-lite profile. Add only a
+    // visual entry marker so the canvas retains an obvious beginning without
+    // inventing a persisted control step or changing execution semantics.
+    if (
+      !collapsed &&
+      !run.origin &&
+      !displayed.some((item) => item.kind === 'start') &&
+      roots.length
+    ) {
+      const axis = horizontal ? 'x' : 'y';
+      const cross = horizontal ? 'y' : 'x';
+      const startId = 'canvas:start-anchor';
+      const depth =
+        Math.min(...roots.map((item) => positions[item.id]![axis])) -
+        (horizontal ? 90 : 76);
+      const center =
+        roots.reduce(
+          (sum, item) =>
+            sum +
+            positions[item.id]![cross] +
+            (measurements.nodes[item.id]?.[horizontal ? 'height' : 'width'] ||
+              (horizontal ? 140 : isControl(item) ? 180 : 280)) /
+              2,
+          0,
+        ) /
+          roots.length -
+        (horizontal ? 31 : 44);
+      nodes.push({
+        id: startId,
+        type: 'startAnchor',
+        position: horizontal
+          ? { x: depth, y: center }
+          : { x: center, y: depth },
+        data: { horizontal },
+        draggable: false,
+        selectable: false,
+        focusable: false,
+      });
+      roots.forEach((item) =>
+        edges.push({
+          id: `${startId}:${item.id}`,
+          source: startId,
+          target: item.id,
+          type: 'smoothstep',
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: 'var(--route-completed)',
+          },
+          style: { stroke: 'var(--route-completed)', strokeWidth: 2 },
+          ariaLabel: `${t('Inicio')} → ${item.title}`,
+        }),
+      );
+    }
     const addLink = (
       id: string,
       title: string,
@@ -2347,6 +2406,7 @@ export function App() {
               runId={run?.id}
               runTitle={run?.title}
               open={chatSurfaceOpen}
+              continuationDraft={chatDraft}
               serviceOnline={online}
               busy={busy || dialogOpen}
               onActivityChange={setChatActivity}
@@ -3120,8 +3180,30 @@ export function App() {
                   rows={4}
                 />
                 <div className="next-cycle-actions">
+                  {isElectron && (
+                    <button
+                      type="button"
+                      className="primary full"
+                      disabled={!nextRequest.trim()}
+                      onClick={() => {
+                        setChatDraft({
+                          sourceRunId: run.id,
+                          text: t(
+                            'Usa Hyperion para continuar desde el flujo completado {0}. Crea un nuevo recorrido enlazado a ese flujo y conserva su historial. Mi nueva petición: {1}',
+                            { 0: run.id, 1: nextRequest.trim() },
+                          ),
+                          nonce: ++chatDraftNonce.current,
+                        });
+                        setPopup(null);
+                        setChatOpen(true);
+                      }}
+                    >
+                      <MessageSquareText size={16} />
+                      {t('Continuar en el chat')}
+                    </button>
+                  )}
                   <button
-                    className="primary full"
+                    className={`${isElectron ? 'secondary' : 'primary'} full`}
                     disabled={!nextRequest.trim()}
                     onClick={() => {
                       void navigator.clipboard
@@ -3138,28 +3220,15 @@ export function App() {
                     <Copy size={16} />
                     {t('Copiar petición para el chat')}
                   </button>
-                  {canSendNewBeginningToChat({
-                    // linked_cycle_prompt Enviar is a later cut — keep hidden.
-                    outboundSendConfigured: false,
-                  }) ? (
-                    <button
-                      type="button"
-                      className="secondary full"
-                      disabled={!nextRequest.trim()}
-                      onClick={() => {
-                        // linked_cycle outbound enqueue is out of this cut.
-                      }}
-                    >
-                      <Send size={16} />
-                      {t('Enviar')}
-                    </button>
-                  ) : (
-                    <p className="muted next-cycle-send-hint">
-                      {t(
-                        'Pega la petición en el chat conectado. El envío automático al chat requiere un conector de envío; MCP solo no despierta el chat.',
-                      )}
-                    </p>
-                  )}
+                  <p className="muted next-cycle-send-hint">
+                    {isElectron
+                      ? t(
+                          'Abriremos el chat local con la petición lista para que la revises y la envíes. El agente creará el flujo enlazado; no se envía nada automáticamente.',
+                        )
+                      : t(
+                          'Pega la petición en el chat conectado. El envío automático al chat requiere un conector de envío; MCP solo no despierta el chat.',
+                        )}
+                  </p>
                 </div>
               </div>
             )}

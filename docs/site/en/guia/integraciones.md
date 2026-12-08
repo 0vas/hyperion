@@ -96,7 +96,7 @@ Do not share credentials or tokens when reporting an issue.
 
 ## If saving an answer does not resume work
 
-See [pause and resume](./reanudacion.md). Without an installed resume connector, your answer is saved locally. An agent can receive it during an active integration wait; a finished chat needs another message. Use **Copiar continuación** in the canvas and send it in the chat. After a completed run, **Copy request for chat** in “A new beginning” also does not notify the agent; automatic send needs a send connector (MCP alone cannot wake the chat).
+See [pause and resume](./reanudacion.md). Without an installed resume connector, your answer is saved locally. An agent can receive it during an active integration wait; a finished chat needs another message. Use **Copy continuation** in the canvas and send it in the chat. After a completed run, Desktop can open local chat with the “A new beginning” request already prepared; review it and press **Send** to begin a new turn. That does not wake a closed chat or create the child workflow by itself. In web, **Copy request for chat** does not notify the agent.
 
 ## Antigravity
 

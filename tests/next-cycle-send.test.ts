@@ -57,17 +57,25 @@ test('Enviar stays off without outboundSendConfigured (Phase 0)', () => {
   );
 });
 
-test('next-cycle UI hides linked-cycle Enviar and shows Designer helper', () => {
+test('next-cycle UI stages an explicit Desktop chat draft and keeps web copy fallback', () => {
   const source = readFileSync(resolve('src/client/App.tsx'), 'utf8');
+  const chat = readFileSync(resolve('src/client/LiveChatPage.tsx'), 'utf8');
   assert.match(source, /canSendNewBeginningToChat/);
-  assert.match(source, /linked_cycle_prompt Enviar is a later cut/);
-  assert.match(source, /outboundSendConfigured: false/);
+  assert.match(source, /continuationDraft=\{chatDraft\}/);
+  assert.match(source, /sourceRunId: run\.id/);
+  assert.match(source, /Continuar en el chat/);
   assert.match(source, /Copiar petición para el chat/);
   assert.match(
     source,
     /Pega la petición en el chat conectado\. El envío automático al chat requiere un conector de envío; MCP solo no despierta el chat\./,
   );
   assert.match(source, /Pega la petición en tu chat/);
+  assert.match(
+    chat,
+    /background message or a substitute for an actual send click/,
+  );
+  assert.match(chat, /continuationDraft\.sourceRunId !== canvasRunId/);
+  assert.doesNotMatch(source, /kind: 'linked_cycle_prompt'/);
   assert.doesNotMatch(source, /continuation: run\.continuation/);
   assert.doesNotMatch(source, /Continuar con Claude/);
   assert.doesNotMatch(source, /ADR 0036/);

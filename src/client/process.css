@@ -339,6 +339,23 @@
   --symbol-color: #ae3840;
   --symbol-fill: #ffdfdf;
 }
+.canvas-start-anchor {
+  display: grid;
+  justify-items: center;
+  width: 88px;
+  color: var(--route-completed);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.canvas-start-anchor .bpmn-symbol {
+  width: 42px;
+  height: 42px;
+}
+.canvas-start-anchor .react-flow__handle {
+  opacity: 0;
+}
 [data-theme='dark'] .bpmn-symbol {
   --symbol-color: #f3d25d;
   --symbol-fill: #423b1e;
