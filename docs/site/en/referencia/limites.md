@@ -18,7 +18,7 @@ The `bpmn-lite` profile supports start/end nodes and structured exclusive, inclu
 
 ## Distribution
 
-The published `2026.12.08.0308` Beta provides Apple Silicon Macs (arm64) and Windows x64. Its installers and SHA-256 digests are published with the release. The macOS app is Developer ID signed and Apple-notarized; Windows has no publisher signature. [Download links](../guia/primeros-pasos.md) point to that published release, not a pending build.
+The published `2026.12.08.0545` Beta provides Apple Silicon Macs (arm64) and Windows x64. Its installers and SHA-256 digests are published with the release. The macOS app is Developer ID signed and Apple-notarized; Windows has no publisher signature. It is a manual bridge for 2026.12.07.2144 because that updater's fixed five-minute signature limit cannot validate this bundle; [download links](../guia/primeros-pasos.md) state the one-time manual step and point only to the published release.
 
 New builds and publications include only macOS arm64 and Windows x64. Both must pass native and packaged-installer tests; new Intel Mac packages are no longer produced. The historical `v0.4.0-preview.1` release included Apple Silicon, Intel and Windows; its files remain available. Native tests do not certify a real conversation in every AI client.
 
