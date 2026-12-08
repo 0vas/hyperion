@@ -17,10 +17,11 @@ import { randomUUID } from 'node:crypto';
 const defaultExecFile = promisify(execFileCallback);
 
 // A notarized Electron bundle can contain enough nested frameworks that
-// `codesign --deep --strict` takes longer than a minute on a busy Mac. Keep a
-// finite upper bound: signature verification must finish before either bundle
-// is accepted or replaced.
-export const MAC_APP_SIGNATURE_TIMEOUT_MS = 5 * 60_000;
+// `codesign --deep --strict` takes longer than five minutes on a busy Mac.
+// Keep a finite upper bound: signature verification must finish before either
+// bundle is accepted or replaced. The public 2026.12.08.0308 DMG exceeded five
+// minutes during a direct read-only-mount verification on an Apple Silicon Mac.
+export const MAC_APP_SIGNATURE_TIMEOUT_MS = 15 * 60_000;
 
 /** Resolve Hyperion.app from this process's Electron executable. */
 export function resolveAppBundle(executablePath = process.execPath) {
@@ -64,10 +65,20 @@ async function verifyMacAppSignature(appPath, execFile) {
   } catch (error) {
     if (error?.code === 'ETIMEDOUT')
       throw new Error(
-        'La verificación de firma de Hyperion.app agotó el límite de cinco minutos. La actualización se canceló.',
+        'La verificación estricta de firma de Hyperion.app agotó el límite de quince minutos. La actualización se canceló y no se reemplazó la instalación actual.',
         { cause: error },
       );
-    throw error;
+    const status = Number.isInteger(error?.code)
+      ? ` (código ${error.code})`
+      : '';
+    const diagnostic = String(error?.stderr || error?.message || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 1200);
+    throw new Error(
+      `La verificación estricta de firma de Hyperion.app falló${status}. La actualización se canceló y no se reemplazó la instalación actual.${diagnostic ? ` Diagnóstico de codesign: ${diagnostic}` : ''}`,
+      { cause: error },
+    );
   }
 }
 

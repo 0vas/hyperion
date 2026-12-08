@@ -49,7 +49,7 @@ Paths reflect recorded progress. Animation does not prove that an agent is conne
 
 ## Answer what is needed
 
-Published Beta **2026.12.08.0308** adds the green visual **Start** anchor before first tasks in simple dependencies. In Desktop, **Continue from here** opens local chat with the request and parent workflow prepared for review; it neither sends it nor creates a run. Provider marks keep a readable base in light and dark themes; only the status dot and text express availability. The Result decision card keeps less nested padding, a panel-sized heading and long options that stack when space is limited. Content and actions remain reachable by scrolling, including at native Electron 200% zoom. Which confirmations you must answer does not change.
+Published Beta **2026.12.08.0415** adds the green visual **Start** anchor before first tasks in simple dependencies. In Desktop, **Continue from here** opens local chat with the request and parent workflow prepared for review; it neither sends it nor creates a run. Provider marks keep a readable base in light and dark themes; only the status dot and text express availability. It also retains strict macOS signature verification during updates, with a fifteen-minute bound and useful diagnostics when it fails. The Result decision card keeps less nested padding, a panel-sized heading and long options that stack when space is limited. Content and actions remain reachable by scrolling, including at native Electron 200% zoom. Which confirmations you must answer does not change.
 
 Forms should ask a concrete question using dropdowns, Yes/No, numbers or text. No choice is approved by default. Expand help only when needed.
 

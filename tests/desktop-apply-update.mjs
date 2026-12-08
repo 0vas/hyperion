@@ -156,8 +156,11 @@ test('applyMacDmg allows a bounded long signature check before replacing an app'
         throw new Error(`unexpected ${command}`);
       },
     });
-    assert.ok(MAC_APP_SIGNATURE_TIMEOUT_MS > 60_000);
-    assert.ok(MAC_APP_SIGNATURE_TIMEOUT_MS <= 5 * 60_000);
+    assert.ok(
+      MAC_APP_SIGNATURE_TIMEOUT_MS > 5 * 60_000,
+      'the update verifier needs room for the official 0308 notarized DMG on a busy Mac',
+    );
+    assert.ok(MAC_APP_SIGNATURE_TIMEOUT_MS <= 15 * 60_000);
     const verificationCalls = calls.filter(
       ({ command }) => command === 'codesign',
     );
@@ -219,6 +222,43 @@ test('applyMacDmg fails closed when the incoming signature is rejected or times 
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  }
+});
+
+test('applyMacDmg reports a strict signature rejection without replacing the app', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-apply-signature-detail-'));
+  const mount = join(root, 'mount');
+  const current = join(root, 'Hyperion.app');
+  const incoming = join(mount, 'Hyperion.app');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+  mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+  writeFileSync(dmg, 'dmg');
+  const rejection = Object.assign(new Error('Command failed: codesign'), {
+    code: 1,
+    stderr: 'a sealed resource is missing or invalid',
+  });
+  try {
+    await assert.rejects(
+      applyMacDmg(dmg, {
+        executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+        mountPoint: mount,
+        execFile: async (command) => {
+          if (command === 'hdiutil') return { stdout: '' };
+          if (command === 'codesign') throw rejection;
+          throw new Error(`unexpected ${command}`);
+        },
+      }),
+      /verificación estricta.*código 1.*sealed resource/i,
+    );
+    assert.equal(
+      readFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'utf8'),
+      'old',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

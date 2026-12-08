@@ -195,7 +195,7 @@ test('apply failure offers Mostrar instalador and does not quit', async () => {
         calls.push(options);
         if (
           options.message ===
-          'No se pudo actualizar. Revisa la red o el digest del instalador.'
+          'No se pudo aplicar la actualización. La instalación actual no se modificó.'
         )
           return { response: 0 };
         return { response: 0 };
@@ -214,7 +214,7 @@ test('apply failure offers Mostrar instalador and does not quit', async () => {
         m &&
         typeof m === 'object' &&
         m.message ===
-          'No se pudo actualizar. Revisa la red o el digest del instalador.',
+          'No se pudo aplicar la actualización. La instalación actual no se modificó.',
     ),
   );
   assert.ok(calls.some((c) => Array.isArray(c) && c[0] === 'show'));

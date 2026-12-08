@@ -130,7 +130,7 @@ export function createUpdateController({
           const failed = await dialog.showMessageBox(window, {
             type: 'error',
             message: t(
-              'No se pudo actualizar. Revisa la red o el digest del instalador.',
+              'No se pudo aplicar la actualización. La instalación actual no se modificó.',
             ),
             detail: String(error.message || error),
             buttons: [t('Mostrar instalador'), t('Listo')],
@@ -144,7 +144,7 @@ export function createUpdateController({
           await dialog.showMessageBox(window, {
             type: 'error',
             message: t(
-              'No se pudo actualizar. Revisa la red o el digest del instalador.',
+              'No se pudo aplicar la actualización. La instalación actual no se modificó.',
             ),
             detail: String(error.message || error),
             buttons: [t('Listo')],
