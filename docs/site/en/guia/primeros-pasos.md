@@ -12,13 +12,13 @@ You need a compatible AI tool connected to Hyperion. Set up the connection once;
 
 <Downloads />
 
-[Download Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.08.0415).
+[Download Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.08.0308).
 
-Choose the installer for your computer. On Apple Silicon Macs, open the DMG and move Hyperion to **Applications** before connecting your AI. On Windows, open the EXE. The macOS app in Beta 2026.12.08.0415 is Developer ID signed and Apple-notarized. Windows has no publisher signature.
+Choose the installer for your computer. On Apple Silicon Macs, open the DMG and move Hyperion to **Applications** before connecting your AI. On Windows, open the EXE. The macOS app in Beta 2026.12.08.0308 is Developer ID signed and Apple-notarized. Windows has no publisher signature.
 
 ### macOS blocks the app
 
-Beta 2026.12.08.0415 is Developer ID signed and Apple-notarized. If Finder reports error `-36` or macOS says the app is damaged, do not force it open: download a fresh official copy and verify its SHA-256 before reporting the exact alert text.
+Beta 2026.12.08.0308 is Developer ID signed and Apple-notarized. If Finder reports error `-36` or macOS says the app is damaged, do not force it open: download a fresh official copy and verify its SHA-256 before reporting the exact alert text.
 
 If you choose to retain an official historical, unnotarized copy and decide to trust it:
 
@@ -109,11 +109,11 @@ Included in the **2026.11.20.1708 UTC · Preview** installer, together with step
 
 On **packaged Desktop**, Hyperion checks for updates at startup. If a newer build on the same channel is available, a native dialog says you should update and shows installed vs available CalVer and channel. It is not a hard gate: choose **Update and restart**, **Not now**, or **Download installer…**. With no update or no network, the automatic check stays quiet. The web canvas and unpackaged Desktop do not auto-check; on Desktop you can also open **Hyperion → Check for updates…** any time.
 
-From CalVer **2026.10.12.0638 UTC**, the menu checks GitHub and offers an installer for your computer. **Update and restart** downloads the official installer, checks size and SHA-256, then applies it and relaunches Hyperion (on macOS it replaces this app after `codesign`; on Windows it runs the verified NSIS installer). Strict macOS app-signature verification can take up to fifteen minutes on a busy Mac; if it exceeds that limit or fails, the update is cancelled and the current installation is not replaced. The alert retains `codesign`'s exit code and diagnostic so a signature rejection is distinguishable from an exhausted wait. **Download installer…** saves the file for a manual install. Cancel with **Hyperion → Cancel download**. Workflows remain in local storage. Updating is not a canvas workflow.
+From CalVer **2026.10.12.0638 UTC**, the menu checks GitHub and offers an installer for your computer. **Update and restart** downloads the official installer, checks size and SHA-256, then applies it and relaunches Hyperion (on macOS it replaces this app after `codesign`; on Windows it runs the verified NSIS installer). Strict macOS app-signature verification can take up to five minutes on a busy Mac; if it exceeds that limit or fails, the update is cancelled and the current installation is not replaced. **Download installer…** saves the file for a manual install. Cancel with **Hyperion → Cancel download**. Workflows remain in local storage. Updating is not a canvas workflow.
 
 **The first migration from 0.4 or 0.5.1 to CalVer is manual from this page**: the old updater does not recognize the new tags. Public versions use **YYYY.MM.DD.HHmm UTC**, including hours and minutes; Preview, Beta, and Stable are separate channels. Preview receives all three levels; Beta receives Beta and Stable; Stable receives Stable only. Subsequent updates are compared chronologically.
 
-Version 0.4.0 requires a manual upgrade. Its macOS bundle has an incomplete signature; downloading the same installer again does not fix it. The current Apple Silicon Beta 2026.12.08.0415 is Developer ID signed and Apple-notarized. If macOS says the app is damaged, consult [Apple’s guide](https://support.apple.com/102445); do not disable system-wide protection.
+Version 0.4.0 requires a manual upgrade. Its macOS bundle has an incomplete signature; downloading the same installer again does not fix it. The current Apple Silicon Beta 2026.12.08.0308 is Developer ID signed and Apple-notarized. If macOS says the app is damaged, consult [Apple’s guide](https://support.apple.com/102445); do not disable system-wide protection.
 
 Starting with **2026.10.12.2101**, opening the updated app automatically backs up and restarts the older service from the same installation. Workflows, files, answers and history remain intact; tasks are not executed again. You do not need to restart your computer. The backup remains in `backups` inside the local data directory.
 

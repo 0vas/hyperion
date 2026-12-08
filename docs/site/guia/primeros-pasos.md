@@ -12,13 +12,13 @@ Necesitas una herramienta de IA compatible y Hyperion conectado a ella. La conex
 
 <Downloads />
 
-[Descargar Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.08.0415).
+[Descargar Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.08.0308).
 
-Elige el instalador para tu equipo: `.dmg` para Mac Apple Silicon y `.exe` para Windows x64. Ábrelo e instala la aplicación. En Mac, mueve Hyperion a **Aplicaciones** antes de conectar tu IA. La app macOS de la Beta 2026.12.08.0415 está firmada con Developer ID y notarizada por Apple. Windows no tiene firma de editor.
+Elige el instalador para tu equipo: `.dmg` para Mac Apple Silicon y `.exe` para Windows x64. Ábrelo e instala la aplicación. En Mac, mueve Hyperion a **Aplicaciones** antes de conectar tu IA. La app macOS de la Beta 2026.12.08.0308 está firmada con Developer ID y notarizada por Apple. Windows no tiene firma de editor.
 
 ### macOS bloquea la app
 
-La Beta 2026.12.08.0415 está firmada con Developer ID y notarizada por Apple. Si Finder informa el error `-36` o macOS dice que la app está dañada, no fuerces la apertura: descarga de nuevo la copia oficial y comprueba su SHA-256 antes de reportar el texto exacto del aviso.
+La Beta 2026.12.08.0308 está firmada con Developer ID y notarizada por Apple. Si Finder informa el error `-36` o macOS dice que la app está dañada, no fuerces la apertura: descarga de nuevo la copia oficial y comprueba su SHA-256 antes de reportar el texto exacto del aviso.
 
 Si eliges conservar una copia oficial histórica sin notarizar y decides confiar en ella:
 
@@ -115,11 +115,11 @@ Incluido en el instalador **2026.11.20.1708 UTC · Preview**, junto con el chat 
 
 En el **Desktop empaquetado**, Hyperion comprueba actualizaciones al arrancar. Si hay una versión más reciente del mismo canal, un diálogo nativo indica que conviene actualizar y muestra la CalVer y el canal instalados frente a los disponibles. No bloquea el uso: puedes elegir **Actualizar y reiniciar**, **Ahora no** o **Descargar instalador…**. Sin actualización o sin red, esa comprobación automática no interrumpe. El canvas web y Desktop sin empaquetar no hacen auto-check; en Desktop también puedes abrir **Hyperion → Buscar actualizaciones…** en cualquier momento.
 
-Desde la versión CalVer **2026.10.12.0638 UTC**, el menú consulta GitHub y ofrece el instalador de tu equipo. Con **Actualizar y reiniciar**, descarga el instalador oficial, verifica tamaño y SHA-256 y aplica el cambio reiniciando Hyperion (en macOS reemplaza esta app tras `codesign`; en Windows lanza el instalador NSIS verificado). La verificación estricta de firma de una app macOS puede tardar hasta quince minutos en un equipo ocupado; si supera ese límite o falla, la actualización se cancela y no reemplaza la instalación actual. El aviso conserva el código y diagnóstico de `codesign` para distinguir un rechazo de firma de una espera agotada. **Descargar instalador…** guarda el archivo para instalarlo a mano. Puedes cancelar desde **Hyperion → Cancelar descarga**. Tus flujos permanecen en el almacenamiento local. La actualización no es un flujo del canvas.
+Desde la versión CalVer **2026.10.12.0638 UTC**, el menú consulta GitHub y ofrece el instalador de tu equipo. Con **Actualizar y reiniciar**, descarga el instalador oficial, verifica tamaño y SHA-256 y aplica el cambio reiniciando Hyperion (en macOS reemplaza esta app tras `codesign`; en Windows lanza el instalador NSIS verificado). La verificación estricta de firma de una app macOS puede tardar hasta cinco minutos en un equipo ocupado; si supera ese límite o falla, la actualización se cancela y no reemplaza la instalación actual. **Descargar instalador…** guarda el archivo para instalarlo a mano. Puedes cancelar desde **Hyperion → Cancelar descarga**. Tus flujos permanecen en el almacenamiento local. La actualización no es un flujo del canvas.
 
 **La primera migración desde 0.4 o 0.5.1 a CalVer es manual desde esta página**: el actualizador antiguo no reconoce las nuevas etiquetas. La versión pública usa **AAAA.MM.DD.HHMM UTC**, con hora y minuto; Preview, Beta y Stable son canales separados. Preview recibe los tres niveles; Beta recibe Beta y Stable; Stable recibe solo Stable. Las siguientes actualizaciones se comparan cronológicamente.
 
-La versión 0.4.0 necesita una actualización manual. Su bundle macOS tiene una firma incompleta; volver a descargar el mismo instalador no corrige esa firma. La Beta actual 2026.12.08.0415 de Apple Silicon está firmada con Developer ID y notarizada por Apple. Si macOS informa que la app está dañada, consulta la [guía de Apple](https://support.apple.com/102445); no desactives la protección global del equipo.
+La versión 0.4.0 necesita una actualización manual. Su bundle macOS tiene una firma incompleta; volver a descargar el mismo instalador no corrige esa firma. La Beta actual 2026.12.08.0308 de Apple Silicon está firmada con Developer ID y notarizada por Apple. Si macOS informa que la app está dañada, consulta la [guía de Apple](https://support.apple.com/102445); no desactives la protección global del equipo.
 
 Desde **2026.10.12.2101**, al abrir la app actualizada, Hyperion respalda y reinicia automáticamente el servicio antiguo de la misma instalación. Conserva flujos, archivos, respuestas e historial; no vuelve a ejecutar tareas. No necesitas reiniciar el ordenador. La copia previa queda en `backups` dentro del almacenamiento local.
 
