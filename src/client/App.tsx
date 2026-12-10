@@ -3176,6 +3176,7 @@ export function App() {
                   id="next-request"
                   value={nextRequest}
                   onChange={(event) => setNextRequest(event.target.value)}
+                  placeholder={t('Describe lo que sigue…')}
                   maxLength={8000}
                   rows={4}
                 />

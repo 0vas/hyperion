@@ -1,6 +1,25 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+
+function contrastRatio(foreground: string, background: string) {
+  const channels = (value: string) =>
+    (value.match(/\d+(?:\.\d+)?/g) || []).slice(0, 3).map(Number);
+  const luminance = (value: string) => {
+    const [red = 0, green = 0, blue = 0] = channels(value).map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045
+        ? normalized / 12.92
+        : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [lighter = 0, darker = 0] = [
+    luminance(foreground),
+    luminance(background),
+  ].sort((left, right) => right - left);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 test('step artifacts preview safely and a finished graph links to a requested new beginning live', async ({
   page,
   request,
@@ -262,107 +281,141 @@ test('English artifacts and continuation are usable on narrow light and dark lay
   });
   expect(artifact.ok()).toBe(true);
   await command('complete');
-  for (const colorScheme of ['light', 'dark'] as const) {
-    const context = await browser.newContext({
-      locale: 'en-US',
-      colorScheme,
-      viewport: { width: 390, height: 844 },
-      reducedMotion: 'reduce',
-      userAgent: 'Hyperion synthetic Electron/44.0',
-    });
-    const page = await context.newPage();
-    await page.addInitScript(() => {
-      const calls: Array<{ method: string; runId: string | null }> = [];
-      Object.defineProperty(window, 'hyperionDesktop', {
-        configurable: true,
-        value: {
-          getLanguage: async () => ({ preference: 'en', locale: 'en' }),
-          onLanguageChanged: () => () => {},
-          liveChat: {
-            harnesses: async () => ({
-              selected: 'codex',
-              harnesses: [{ id: 'codex', label: 'Codex', status: 'ready' }],
-            }),
-            connect: async (runId: string | null) => {
-              calls.push({ method: 'connect', runId });
-              return { connected: true };
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 900 },
+  ]) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      const context = await browser.newContext({
+        locale: 'en-US',
+        colorScheme,
+        viewport,
+        reducedMotion: 'reduce',
+        userAgent: 'Hyperion synthetic Electron/44.0',
+      });
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        const calls: Array<{ method: string; runId: string | null }> = [];
+        Object.defineProperty(window, 'hyperionDesktop', {
+          configurable: true,
+          value: {
+            getLanguage: async () => ({ preference: 'en', locale: 'en' }),
+            onLanguageChanged: () => () => {},
+            liveChat: {
+              harnesses: async () => ({
+                selected: 'codex',
+                harnesses: [{ id: 'codex', label: 'Codex', status: 'ready' }],
+              }),
+              connect: async (runId: string | null) => {
+                calls.push({ method: 'connect', runId });
+                return { connected: true };
+              },
+              send: async (runId: string | null) => {
+                calls.push({ method: 'send', runId });
+              },
+              onEvent: () => () => {},
             },
-            send: async (runId: string | null) => {
-              calls.push({ method: 'send', runId });
-            },
-            onEvent: () => () => {},
           },
-        },
+        });
+        Object.defineProperty(window, 'nextCycleChatCalls', {
+          configurable: true,
+          value: calls,
+        });
       });
-      Object.defineProperty(window, 'nextCycleChatCalls', {
-        configurable: true,
-        value: calls,
+      await page.goto(`http://127.0.0.1:4318/?run=${run.id}`);
+      await expect(page.getByTestId('canvas-start-anchor')).toBeVisible();
+      await expect(
+        page.locator(
+          '.react-flow__edge[data-id="canvas:start-anchor:work"] path.react-flow__edge-path',
+        ),
+      ).toHaveAttribute('d', /^M.+/);
+      await page
+        .getByRole('button', {
+          name: 'View artifacts: Prepare file',
+          exact: true,
+        })
+        .click();
+      await expect(
+        page.getByRole('region', { name: 'Step artifacts' }),
+      ).toContainText('report.md');
+      await page
+        .getByRole('button', { name: 'Preview artifact', exact: true })
+        .click();
+      await expect(page.locator('.preview-note-body')).toHaveText(
+        '# My report',
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: `test-results/artifacts-en-${colorScheme}-${viewport.width}.png`,
       });
-    });
-    await page.goto(`http://127.0.0.1:4318/?run=${run.id}`);
-    await expect(page.getByTestId('canvas-start-anchor')).toBeVisible();
-    await expect(
-      page.locator(
-        '.react-flow__edge[data-id="canvas:start-anchor:work"] path.react-flow__edge-path',
-      ),
-    ).toHaveAttribute('d', /^M.+/);
-    await page
-      .getByRole('button', {
-        name: 'View artifacts: Prepare file',
-        exact: true,
-      })
-      .click();
-    await expect(
-      page.getByRole('region', { name: 'Step artifacts' }),
-    ).toContainText('report.md');
-    await page
-      .getByRole('button', { name: 'Preview artifact', exact: true })
-      .click();
-    await expect(page.locator('.preview-note-body')).toHaveText('# My report');
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: `test-results/artifacts-en-${colorScheme}.png`,
-    });
-    expect(
-      (await new AxeBuilder({ page }).include('.step-artifacts').analyze())
-        .violations,
-    ).toEqual([]);
-    await page
-      .getByRole('button', { name: 'Close result', exact: true })
-      .click();
-    await page
-      .getByRole('button', { name: 'Continue from here', exact: true })
-      .click();
-    await expect(
-      page.getByRole('heading', { name: 'A new beginning', exact: true }),
-    ).toBeVisible();
-    await page
-      .getByLabel('What would you like to do next?')
-      .fill('Translate it');
-    await page
-      .getByRole('button', { name: 'Continue in chat', exact: true })
-      .click();
-    const panel = page.getByTestId('live-chat-page');
-    await expect(panel).toBeVisible();
-    await expect(panel.locator('#live-chat-context')).toHaveValue(run.id);
-    await expect(panel.locator('#live-chat-prompt')).toContainText(
-      'Translate it',
-    );
-    await expect(panel.locator('#live-chat-prompt')).toContainText(run.id);
-    expect(
-      await page.evaluate(
-        () =>
-          (
-            window as unknown as {
-              nextCycleChatCalls: Array<{ method: string }>;
-            }
-          ).nextCycleChatCalls,
-      ),
-    ).toEqual([]);
-    await context.close();
+      expect(
+        (await new AxeBuilder({ page }).include('.step-artifacts').analyze())
+          .violations,
+      ).toEqual([]);
+      await page
+        .getByRole('button', { name: 'Close result', exact: true })
+        .click();
+      await page
+        .getByRole('button', { name: 'Continue from here', exact: true })
+        .click();
+      await expect(
+        page.getByRole('heading', { name: 'A new beginning', exact: true }),
+      ).toBeVisible();
+      const nextRequest = page.getByLabel('What would you like to do next?');
+      await expect(nextRequest).toHaveAttribute(
+        'placeholder',
+        'Describe what comes next…',
+      );
+      await nextRequest.fill('Translate it');
+      await nextRequest.focus();
+      const styles = await nextRequest.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          background: style.backgroundColor,
+          color: style.color,
+          outline: style.outlineColor,
+          placeholder: getComputedStyle(element, '::placeholder').color,
+        };
+      });
+      expect(
+        contrastRatio(styles.color, styles.background),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(styles.outline, styles.background),
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        contrastRatio(styles.placeholder, styles.background),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(styles.placeholder).not.toBe(styles.color);
+      if (viewport.width === 1280)
+        await page.screenshot({
+          path: `test-results/next-cycle-modal-en-${colorScheme}-1280.png`,
+        });
+      await page
+        .getByRole('button', { name: 'Continue in chat', exact: true })
+        .click();
+      const panel = page.getByTestId('live-chat-page');
+      await expect(panel).toBeVisible();
+      await expect(panel.locator('#live-chat-context')).toHaveValue(run.id);
+      await expect(panel.locator('#live-chat-prompt')).toContainText(
+        'Translate it',
+      );
+      await expect(panel.locator('#live-chat-prompt')).toContainText(run.id);
+      expect(
+        await page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                nextCycleChatCalls: Array<{ method: string }>;
+              }
+            ).nextCycleChatCalls,
+        ),
+      ).toEqual([]);
+      await context.close();
+    }
   }
 });

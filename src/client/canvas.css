@@ -1950,6 +1950,30 @@ button:active:not(:disabled) {
 [data-theme='dark'] :is(button, a, input, textarea, select):focus-visible {
   outline-color: var(--gold);
 }
+/* This modal remains a light surface in both themes, so do not inherit dark ink. */
+.next-cycle-form textarea {
+  color: #292d29;
+  background: #fffffc;
+  border-color: #aaa28e;
+  outline-color: #8b682c;
+}
+.next-cycle-form textarea::placeholder {
+  color: #6a6255;
+  opacity: 1;
+}
+.next-cycle-form textarea:not(:disabled):hover {
+  border-color: #8b682c;
+}
+.next-cycle-form textarea:focus-visible {
+  outline: 3px solid #8b682c;
+  outline-offset: 4px;
+}
+.next-cycle-form textarea:disabled {
+  color: #5c6059;
+  background: #efeee8;
+  border-color: #c8c3b5;
+  opacity: 1;
+}
 @media (max-width: 760px) {
   .canvas-notice {
     top: 244px;
