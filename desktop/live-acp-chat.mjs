@@ -11,10 +11,17 @@ import {
   hyperionPromptBlocks,
   validateChatRunId,
 } from './hyperion-entry-prompt.mjs';
-import { HyperionClient } from '../dist/adapters/client.js';
 
 const appRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const mcpLauncher = resolve(appRoot, 'dist/adapters/chat-mcp-launcher.js');
+
+// The Desktop production bundle contains dist/, but its source-level tests run
+// before `npm run build`. Load the client only when a failed create receipt
+// needs canonical reconciliation rather than at module evaluation time.
+async function createCanonicalClient(options) {
+  const { HyperionClient } = await import('../dist/adapters/client.js');
+  return new HyperionClient(options);
+}
 
 const ADAPTERS = {
   codex: {
@@ -413,7 +420,7 @@ export class LiveAcpChat {
     spawnImpl = spawn,
     resolveExecutable,
     connectionTimeoutMs = 30000,
-    createClient = (options) => new HyperionClient(options),
+    createClient = createCanonicalClient,
   }) {
     if (!ADAPTERS[harness]) throw new Error('Unsupported ACP harness.');
     this.harness = harness;
@@ -1274,7 +1281,7 @@ export class LiveAcpChat {
     if (this.pendingCreateReceiptChecks.has(receiptKey)) return;
     this.pendingCreateReceiptChecks.add(receiptKey);
     try {
-      const client = this.createClient({
+      const client = await this.createClient({
         url: this.url,
         directory: this.directory,
         agentId: entry.harness,
