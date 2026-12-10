@@ -153,6 +153,7 @@ export function activityStatusLabel(status: string): string {
     in_progress: 'En curso',
     completed: 'Completado',
     failed: 'No se pudo completar',
+    verified: 'Creación verificada',
     recovered: 'Completado tras reintento',
     cancelled: 'Cancelado',
     canceled: 'Cancelado',
@@ -227,7 +228,7 @@ export function activityGroupStatus(
   if (
     items.length > 0 &&
     items.every((item) =>
-      ['completed', 'succeeded', 'recovered'].includes(
+      ['completed', 'succeeded', 'verified', 'recovered'].includes(
         item.activity?.status ?? '',
       ),
     )

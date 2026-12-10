@@ -800,11 +800,12 @@ test('stop settles permissions over ACP before a provider can complete cancellat
   }
 });
 
-function activePermissionChat() {
+function activePermissionChat(options = {}) {
   const events = [];
   const chat = new LiveAcpChat({
     harness: 'cursor',
     onEvent: (event) => events.push(event),
+    ...options,
   });
   chat.runId = '11111111-1111-4111-8111-111111111111';
   chat.threadId = 'thread';
@@ -817,8 +818,8 @@ function activePermissionChat() {
   return { chat, events, params };
 }
 
-function policyChat() {
-  const fixture = activePermissionChat();
+function policyChat(options) {
+  const fixture = activePermissionChat(options);
   fixture.chat.harness = 'codex';
   fixture.params.options[0].optionId = 'allow_once';
   fixture.params._meta = { is_mcp_tool_approval: true };
@@ -1565,8 +1566,92 @@ test('only a successful structured create receipt binds a new workflow to its li
   }
 });
 
-test('failed, malformed, stale, or cross-provider create receipts never change the ACP workflow binding', () => {
-  const { chat, events } = policyChat();
+test('a failed create receipt becomes verified only after the exact workflow is read back canonically', async () => {
+  const createdRunId = '22222222-2222-4222-8222-222222222222';
+  const { chat, events } = policyChat({
+    createClient: () => ({
+      get: async (id) => ({
+        id,
+        title: 'Created here',
+        request: 'Created here',
+        origin: undefined,
+      }),
+    }),
+  });
+  const rawInput = {
+    server: chat.mcpServerName,
+    tool: 'hyperion_create_run',
+    arguments: {
+      commandId: 'create-canonical-readback',
+      plan: { title: 'Created here', request: 'Created here' },
+    },
+  };
+  try {
+    chat.runId = null;
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'create-canonical-readback',
+        kind: 'execute',
+        _meta: { is_mcp_tool_call: true },
+        rawInput,
+      },
+    });
+    chat.onSessionUpdate({
+      sessionId: chat.threadId,
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'create-canonical-readback',
+        status: 'failed',
+        rawOutput: {
+          result: {
+            content: [
+              { type: 'text', text: JSON.stringify({ id: createdRunId }) },
+            ],
+          },
+        },
+      },
+    });
+    await until(() =>
+      events.some(
+        (event) =>
+          event.type === 'action' &&
+          event.toolCallId === 'create-canonical-readback' &&
+          event.status === 'verified',
+      ),
+    );
+    assert.equal(chat.runId, createdRunId);
+    assert.deepEqual(events.at(-1), {
+      type: 'workflow-created',
+      runId: createdRunId,
+      sourceRunId: null,
+      createdRunId,
+      harness: 'codex',
+      threadId: 'thread',
+      turnId: 'turn',
+      toolCallId: 'create-canonical-readback',
+    });
+  } finally {
+    chat.dispose();
+  }
+});
+
+test('failed, malformed, stale, or cross-provider create receipts never change the ACP workflow binding', async () => {
+  let checkedCanonicalCandidate = false;
+  const { chat, events } = policyChat({
+    createClient: () => ({
+      get: async (id) => {
+        checkedCanonicalCandidate = true;
+        return {
+          id,
+          title: 'Different workflow',
+          request: 'Different workflow',
+          origin: undefined,
+        };
+      },
+    }),
+  });
   const rawInput = {
     server: chat.mcpServerName,
     tool: 'hyperion_create_run',
@@ -1607,7 +1692,18 @@ test('failed, malformed, stale, or cross-provider create receipts never change t
         },
       },
     });
+    await until(() => checkedCanonicalCandidate);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(chat.runId, null);
+    assert.equal(
+      events.some(
+        (event) =>
+          event.type === 'action' &&
+          event.toolCallId === 'failed-create' &&
+          event.status === 'verified',
+      ),
+      false,
+    );
     chat.onSessionUpdate({
       sessionId: chat.threadId,
       update: {

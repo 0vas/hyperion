@@ -39,9 +39,13 @@ function ActivityGroup({ items }: { items: ThreadMessage[] }) {
             data-testid="live-chat-activity-row"
             data-status={activity.status}
             aria-live={
-              ['failed', 'completed', 'succeeded', 'recovered'].includes(
-                activity.status,
-              )
+              [
+                'failed',
+                'completed',
+                'succeeded',
+                'verified',
+                'recovered',
+              ].includes(activity.status)
                 ? 'polite'
                 : undefined
             }
@@ -88,9 +92,13 @@ function ActivityStatusIndicator({
   status: string;
   label: string;
 }) {
-  const success = ['success', 'completed', 'succeeded', 'recovered'].includes(
-    status,
-  );
+  const success = [
+    'success',
+    'completed',
+    'succeeded',
+    'verified',
+    'recovered',
+  ].includes(status);
   const failure = ['error', 'failed', 'abandoned'].includes(status);
   return (
     <span

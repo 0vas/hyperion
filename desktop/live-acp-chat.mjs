@@ -11,6 +11,7 @@ import {
   hyperionPromptBlocks,
   validateChatRunId,
 } from './hyperion-entry-prompt.mjs';
+import { HyperionClient } from '../dist/adapters/client.js';
 
 const appRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const mcpLauncher = resolve(appRoot, 'dist/adapters/chat-mcp-launcher.js');
@@ -321,6 +322,11 @@ function createdWorkflowRunId(update, entry) {
     entry.status !== 'completed'
   )
     return undefined;
+  return createReceiptRunId(update);
+}
+
+/** A provider receipt is only a candidate; canonical state decides a conflict. */
+function createReceiptRunId(update) {
   const opaque = update.rawOutput;
   const result = record(opaque?.result) ? opaque.result : opaque;
   if (opaque?.error || result?.isError === true) return undefined;
@@ -342,6 +348,43 @@ function createdWorkflowRunId(update, entry) {
     }
   }
   return undefined;
+}
+
+function createRequest(entry) {
+  if (entry?.identity?.publicTool !== 'hyperion_create_run') return undefined;
+  const raw = record(entry.rawInput) ? entry.rawInput : undefined;
+  const args = record(raw?.arguments) ? raw.arguments : raw;
+  const plan = record(args?.plan) ? args.plan : undefined;
+  if (
+    typeof plan?.title !== 'string' ||
+    !plan.title.trim() ||
+    typeof plan.request !== 'string' ||
+    !plan.request.trim()
+  )
+    return undefined;
+  const parentRunId = workflowRunId(args?.parentRunId);
+  return { title: plan.title, request: plan.request, parentRunId };
+}
+
+function isCanonicalCreatedRun(run, id, request) {
+  if (!record(run) || run.id !== id) return false;
+  if (run.title !== request.title || run.request !== request.request)
+    return false;
+  const origin = record(run.origin) ? run.origin : undefined;
+  return request.parentRunId
+    ? origin?.runId === request.parentRunId
+    : origin === undefined;
+}
+
+function publicActionError(update, identity, status) {
+  if (!identity?.publicTool) return undefined;
+  const opaque = update.rawOutput;
+  const result = record(opaque?.result) ? opaque.result : opaque;
+  if (opaque?.error || result?.isError === true)
+    return 'Tool reported an error.';
+  return status === 'failed'
+    ? 'The provider reported this tool call as failed.'
+    : undefined;
 }
 
 export function safeFailure(harness, error, stderr = '') {
@@ -370,6 +413,7 @@ export class LiveAcpChat {
     spawnImpl = spawn,
     resolveExecutable,
     connectionTimeoutMs = 30000,
+    createClient = (options) => new HyperionClient(options),
   }) {
     if (!ADAPTERS[harness]) throw new Error('Unsupported ACP harness.');
     this.harness = harness;
@@ -381,6 +425,7 @@ export class LiveAcpChat {
     this.spawnImpl = spawnImpl;
     this.resolveExecutable = resolveExecutable;
     this.connectionTimeoutMs = connectionTimeoutMs;
+    this.createClient = createClient;
     this.child = null;
     this.connection = null;
     this.agent = null;
@@ -400,6 +445,7 @@ export class LiveAcpChat {
     // transport retry must not turn a double click into duplicate provider
     // work; active hyperion_wait turns never use this path.
     this.resumeDispatches = new Set();
+    this.pendingCreateReceiptChecks = new Set();
   }
 
   emit(event) {
@@ -1154,6 +1200,13 @@ export class LiveAcpChat {
       // Never derive a retry from a public label. An explicit provider ID or
       // a reused idempotent Hyperion command ID are the only valid sources.
       retryOf,
+      error:
+        publicActionError(
+          update,
+          identity,
+          actionStatus(update.status, prior?.status),
+        ) || prior?.error,
+      turnId: prior?.turnId || this.turnId,
     };
     if (id && (this.seenToolCalls.has(id) || this.seenToolCalls.size < 1024)) {
       this.seenToolCalls.set(id, this.turnId);
@@ -1168,26 +1221,96 @@ export class LiveAcpChat {
       status: entry.status,
       ...(identity?.publicTool ? { toolName: identity.publicTool } : {}),
       ...(entry.summary ? { summary: entry.summary } : {}),
+      ...(entry.error ? { error: entry.error } : {}),
       ...(entry.retryOf ? { retryOf: entry.retryOf } : {}),
     });
     const createdRunId = createdWorkflowRunId(update, entry);
+    if (createdRunId)
+      this.bindCreatedWorkflow(createdRunId, entry, id, sessionId);
+    else if (entry.status === 'failed' && id) {
+      const candidateRunId = createReceiptRunId(update);
+      const request = createRequest(entry);
+      if (candidateRunId && request)
+        void this.verifyFailedCreateReceipt({
+          candidateRunId,
+          request,
+          entry,
+          toolCallId: id,
+          sessionId,
+        });
+    }
+  }
+
+  bindCreatedWorkflow(createdRunId, entry, toolCallId, sessionId) {
     if (
-      createdRunId &&
-      entry.sourceRunId === this.runId &&
-      entry.harness === this.harness &&
-      entry.threadId === sessionId
-    ) {
-      const sourceRunId = this.runId;
-      this.runId = createdRunId;
-      this.emit({
-        type: 'workflow-created',
-        sourceRunId,
-        createdRunId,
-        harness: this.harness,
-        threadId: sessionId,
-        turnId: this.turnId,
-        ...(id ? { toolCallId: id } : {}),
+      entry.sourceRunId !== this.runId ||
+      entry.harness !== this.harness ||
+      entry.threadId !== sessionId ||
+      entry.turnId !== this.turnId
+    )
+      return false;
+    const sourceRunId = this.runId;
+    this.runId = createdRunId;
+    this.emit({
+      type: 'workflow-created',
+      sourceRunId,
+      createdRunId,
+      harness: this.harness,
+      threadId: sessionId,
+      turnId: this.turnId,
+      ...(toolCallId ? { toolCallId } : {}),
+    });
+    return true;
+  }
+
+  async verifyFailedCreateReceipt({
+    candidateRunId,
+    request,
+    entry,
+    toolCallId,
+    sessionId,
+  }) {
+    const receiptKey = `${entry.turnId || ''}:${toolCallId}`;
+    if (this.pendingCreateReceiptChecks.has(receiptKey)) return;
+    this.pendingCreateReceiptChecks.add(receiptKey);
+    try {
+      const client = this.createClient({
+        url: this.url,
+        directory: this.directory,
+        agentId: entry.harness,
       });
+      const run = await client.get(candidateRunId);
+      const current = this.toolCalls.get(toolCallId);
+      if (
+        current !== entry ||
+        current.status !== 'failed' ||
+        this.turnId !== entry.turnId ||
+        !isCanonicalCreatedRun(run, candidateRunId, request)
+      )
+        return;
+      current.status = 'verified';
+      current.summary =
+        'Workflow creation verified against current Hyperion state.';
+      this.emit({
+        type: 'action',
+        threadId: sessionId,
+        turnId: entry.turnId,
+        toolCallId,
+        itemId: toolCallId,
+        label: current.label,
+        status: current.status,
+        ...(current.identity?.publicTool
+          ? { toolName: current.identity.publicTool }
+          : {}),
+        summary: current.summary,
+        ...(current.error ? { error: current.error } : {}),
+      });
+      this.bindCreatedWorkflow(candidateRunId, current, toolCallId, sessionId);
+    } catch {
+      // A failed canonical read leaves the provider failure intact. It is not
+      // evidence that the workflow was created, and it must never trigger a retry.
+    } finally {
+      this.pendingCreateReceiptChecks.delete(receiptKey);
     }
   }
 

@@ -365,7 +365,8 @@
 }
 .live-chat-activity-state.success,
 .live-chat-activity-state.completed,
-.live-chat-activity-state.succeeded {
+.live-chat-activity-state.succeeded,
+.live-chat-activity-state.verified {
   color: var(--chat-success);
 }
 .live-chat-activity-state.error,

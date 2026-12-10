@@ -10,6 +10,7 @@ import {
   reconcileActivityAttempts,
   activityNeedsAttention,
   activityGroupStatus,
+  activityStatusLabel,
   type ThreadMessage,
 } from '../src/client/live-chat-transcript';
 
@@ -245,6 +246,42 @@ test('a final failed action remains an error', () => {
   assert.equal(display[0]?.activity?.status, 'failed');
   assert.equal(activityNeedsAttention(display[0]!), true);
   assert.equal(activityGroupStatus(display), 'error');
+});
+
+test('a canonically verified create receipt replaces a provider false negative without erasing its diagnostic', () => {
+  let items = updateActivity(
+    [],
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-1',
+      label: 'Create workflow',
+      status: 'failed',
+      error: 'The provider reported this tool call as failed.',
+    },
+    'thread-1',
+    'failed-create',
+  );
+  items = updateActivity(
+    items,
+    {
+      turnId: 'turn-1',
+      toolCallId: 'create-1',
+      label: 'Create workflow',
+      status: 'verified',
+      summary: 'Workflow creation verified against current Hyperion state.',
+    },
+    'thread-1',
+    'verified-create',
+  );
+  assert.equal(items.length, 1);
+  assert.equal(items[0]?.activity?.status, 'verified');
+  assert.equal(
+    items[0]?.activity?.error,
+    'The provider reported this tool call as failed.',
+  );
+  assert.equal(activityNeedsAttention(items[0]!), false);
+  assert.equal(activityGroupStatus(items), 'success');
+  assert.equal(activityStatusLabel('verified'), 'Creación verificada');
 });
 
 test('a group stays neutral until every receipt has a verified terminal success', () => {
