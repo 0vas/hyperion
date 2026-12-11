@@ -12,13 +12,13 @@ You need a compatible AI tool connected to Hyperion. Set up the connection once;
 
 <Downloads />
 
-[Download Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.10.0435).
+[Download Hyperion Desktop Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814).
 
-Choose the installer for your computer. On Apple Silicon Macs, open the DMG and move Hyperion to **Applications** before connecting your AI. On Windows, open the EXE. The macOS app in Beta 2026.12.10.0435 is Developer ID signed and Apple-notarized. Windows has no publisher signature.
+Choose the installer for your computer. On Apple Silicon Macs, open the DMG and move Hyperion to **Applications** before connecting your AI. On Windows, open the EXE. The macOS app in Beta 2026.12.11.0814 is Developer ID signed and Apple-notarized. Windows has no publisher signature.
 
 ### macOS blocks the app
 
-Beta 2026.12.10.0435 is Developer ID signed and Apple-notarized. If Finder reports error `-36` or macOS says the app is damaged, do not force it open: download a fresh official copy and verify its SHA-256 before reporting the exact alert text.
+Beta 2026.12.11.0814 is Developer ID signed and Apple-notarized. If Finder reports error `-36` or macOS says the app is damaged, do not force it open: download a fresh official copy and verify its SHA-256 before reporting the exact alert text.
 
 If you choose to retain an official historical, unnotarized copy and decide to trust it:
 
@@ -113,7 +113,7 @@ From CalVer **2026.10.12.0638 UTC**, the menu checks GitHub and offers an instal
 
 **The first migration from 0.4 or 0.5.1 to CalVer is manual from this page**: the old updater does not recognize the new tags. Public versions use **YYYY.MM.DD.HHmm UTC**, including hours and minutes; Preview, Beta, and Stable are separate channels. Preview receives all three levels; Beta receives Beta and Stable; Stable receives Stable only. Subsequent updates are compared chronologically.
 
-Version 0.4.0 requires a manual upgrade. Its macOS bundle has an incomplete signature; downloading the same installer again does not fix it. The current Apple Silicon Beta 2026.12.10.0435 is Developer ID signed and Apple-notarized. If macOS says the app is damaged, consult [Apple’s guide](https://support.apple.com/102445); do not disable system-wide protection.
+Version 0.4.0 requires a manual upgrade. Its macOS bundle has an incomplete signature; downloading the same installer again does not fix it. The current Apple Silicon Beta 2026.12.11.0814 is Developer ID signed and Apple-notarized. If macOS says the app is damaged, consult [Apple’s guide](https://support.apple.com/102445); do not disable system-wide protection.
 
 Starting with **2026.10.12.2101**, opening the updated app automatically backs up and restarts the older service from the same installation. Workflows, files, answers and history remain intact; tasks are not executed again. You do not need to restart your computer. The backup remains in `backups` inside the local data directory.
 

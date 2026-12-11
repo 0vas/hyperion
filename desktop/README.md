@@ -2,13 +2,13 @@
 
 Electron aloja el mismo canvas del navegador y usa el mismo servicio HTTP local autenticado. El proceso del chat conserva la ejecución: Desktop presenta decisiones y resultados. El usuario elige split/escritorio en la conversación; el adaptador `open RUN_ID desktop` lanza la instalación registrada en su primer arranque.
 
-La [Beta 2026.12.10.0435](https://github.com/0vas/hyperion/releases/tag/v2026.12.10.0435) está publicada como pre-release para macOS Apple Silicon y Windows x64. Sus tamaños y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple. Windows sigue sin firma de editor. Es un puente manual desde 2026.12.07.2144: esa app conserva un límite de cinco minutos que no alcanza a validar este bundle, así que hay que instalar el DMG una vez sin borrar `~/Library/Application Support/Hyperion`. Claude autenticado sigue sin verificar.
+La [Beta 2026.12.11.0814](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814) está publicada como pre-release para macOS Apple Silicon y Windows x64. Sus tamaños y SHA-256 están publicados con la release. La app macOS está firmada con Developer ID y notarizada por Apple. Windows sigue sin firma de editor. Esta corrección de seguridad resuelve los hallazgos abiertos de Dependabot y Code Scanning sin cambiar el protocolo del producto. Es un puente manual desde 2026.12.07.2144: esa app conserva un límite de cinco minutos que no alcanza a validar este bundle, así que hay que instalar el DMG una vez sin borrar `~/Library/Application Support/Hyperion`. Claude autenticado sigue sin verificar.
 
-## Landscape ilustrado — Beta 2026.12.10.0435
+## Landscape ilustrado — Beta 2026.12.11.0814
 
 La guía pública Landscape conserva ilustraciones estáticas de la relación entre el chat y Hyperion: el chat inicia una intención; Hyperion conserva el objetivo, los pasos, las decisiones y la evidencia para revisarlos o retomarlos. No cambia las decisiones humanas ni los permisos.
 
-Los instaladores y su manifiesto SHA-256 de la Beta publicada 2026.12.10.0435 están disponibles en su release. Se conservan las releases anteriores. Su app macOS está firmada con Developer ID y notarizada por Apple. Esta Beta verifica un recibo fallido de creación únicamente contra el estado canónico autenticado y nunca reintenta crear un workflow durante esa reconciliación.
+Los instaladores y su manifiesto SHA-256 de la Beta publicada 2026.12.11.0814 están disponibles en su release. Se conservan las releases anteriores. Su app macOS está firmada con Developer ID y notarizada por Apple. Esta Beta verifica un recibo fallido de creación únicamente contra el estado canónico autenticado y nunca reintenta crear un workflow durante esa reconciliación.
 
 ## Chat local multiharness
 
