@@ -84,6 +84,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { TaskNavigation, type FocusRequest } from './TaskNavigation';
 import { jobProgress, projectJobs } from '../domain/jobs';
 import {
@@ -2357,6 +2358,12 @@ export function App() {
                       : t('Conectando')}
               </span>
             </span>
+            <ThemeToggle
+              theme={preferences.theme}
+              onThemeChange={(theme) =>
+                setPreferences((current) => ({ ...current, theme }))
+              }
+            />
             <AppMenu
               open={menuOpen}
               onOpenChange={(next) => {

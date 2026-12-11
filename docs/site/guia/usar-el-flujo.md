@@ -32,7 +32,7 @@ El selector global persistente está publicado en la Beta **2026.11.26.1345**. L
 
 ## Encuentra tu siguiente tarea
 
-Selecciona una tarea en la navegación superior y usa **Enfocar tarea**. **Seguir actividad** mantiene cerca el trabajo activo. En Ajustes puedes elegir orientación vertical u horizontal y el tema; los trabajos agrupan pasos que puedes desplegar.
+Selecciona una tarea en la navegación superior y usa **Enfocar tarea**. **Seguir actividad** mantiene cerca el trabajo activo. En Ajustes puedes elegir orientación vertical u horizontal y el tema; los trabajos agrupan pasos que puedes desplegar. Para alternar rápidamente el aspecto, usa el botón de **sol/luna** junto a **Menú** en la parte superior derecha: cambia de inmediato entre claro y oscuro y conserva tu elección al reabrir Desktop. Sin una elección guardada, Hyperion inicia con el tema del sistema. Este control solo cambia la vista; no modifica el flujo, borradores ni respuestas.
 
 | Señal              | Qué significa                                                            |
 | ------------------ | ------------------------------------------------------------------------ |

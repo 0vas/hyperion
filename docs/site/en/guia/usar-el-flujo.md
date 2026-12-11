@@ -32,7 +32,7 @@ The persistent global selector ships in Beta **2026.11.26.1345**. Beta **2026.11
 
 ## Find your next task
 
-Select a task in the top navigation and use **Enfocar tarea** (Focus task). **Seguir actividad** (Follow activity) keeps active work in view. Settings offer vertical or horizontal layouts and light or dark themes. Expand jobs to see their steps.
+Select a task in the top navigation and use **Enfocar tarea** (Focus task). **Seguir actividad** (Follow activity) keeps active work in view. Settings offer vertical or horizontal layouts and light or dark themes. For a quick appearance change, use the **sun/moon** button next to **Menu** at the upper right: it switches immediately between light and dark and remembers your choice when Desktop reopens. Without a saved choice, Hyperion starts with the system theme. This control changes only the view; it does not alter the workflow, drafts, or responses.
 
 | Signal         | Meaning                                                                       |
 | -------------- | ----------------------------------------------------------------------------- |

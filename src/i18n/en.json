@@ -695,6 +695,8 @@
   "Tamaño real": "Actual size",
   "Tarea actual": "Current task",
   "Tema": "Theme",
+  "Usar tema claro": "Use light theme",
+  "Usar tema oscuro": "Use dark theme",
   "Texto": "Text",
   "Tienes {0} ({1}). Hay {2} ({3}) disponible. Conviene actualizar: se descarga desde GitHub, se verifica el digest y Hyperion se reinicia. Tus flujos se conservan.": "You have {0} ({1}). {2} ({3}) is available. You should update: it downloads from GitHub, verifies the digest, then Hyperion restarts. Your workflows are kept.",
   "Tienes {0}. Se descarga desde GitHub, se verifica el digest y Hyperion se reinicia. Tus flujos se conservan.": "You have {0}. It downloads from GitHub, verifies the digest, then Hyperion restarts. Your workflows are kept.",
