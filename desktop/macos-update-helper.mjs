@@ -81,7 +81,7 @@ export async function runMacUpdateHelper(
       executablePath: join(currentApp, 'Contents', 'MacOS', 'Hyperion'),
     });
     // This is deliberately not "installed": only the new process can attest
-    // to its actual app.getVersion() after it launches.
+    // to the CalVer compiled into its signed bundle after it launches.
     writeResult(userDataPath, {
       state: 'launching',
       version,

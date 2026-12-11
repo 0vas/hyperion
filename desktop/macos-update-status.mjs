@@ -78,21 +78,24 @@ export function consumeMacUpdateResult(userDataPath) {
 
 /**
  * A helper can prove that a copied bundle is signed, but only the new Electron
- * process can attest to the version that actually launched. Keep this pure so
+ * process can attest to the public CalVer that actually launched. Electron's
+ * app.getVersion() is a compatibility encoding, not this CalVer. VERSION is
+ * compiled from release.json into the signed app bundle, so it is the canonical
+ * identity to compare after strict bundle verification. Keep this pure so
  * startup never refreshes connections or claims success from release metadata.
  */
-export function confirmMacUpdateResult(result, runtimeVersion) {
+export function confirmMacUpdateResult(result, bundledCalVer) {
   if (result?.state !== 'launching') return result;
-  if (runtimeVersion === result.version)
+  if (bundledCalVer === result.version)
     return {
       state: 'installed',
-      version: runtimeVersion,
+      version: bundledCalVer,
       cleanupWarning: result.cleanupWarning,
     };
   return {
     state: 'failed',
     phase: 'version',
     version: result.version,
-    detail: `La app relanzada informó la versión ${String(runtimeVersion || 'desconocida').slice(0, 80)}, no la versión esperada ${result.version}.`,
+    detail: `La app relanzada contiene el CalVer ${String(bundledCalVer || 'desconocido').slice(0, 80)}, no el CalVer esperado ${result.version}.`,
   };
 }
