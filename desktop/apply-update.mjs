@@ -1,4 +1,7 @@
-import { execFile as execFileCallback } from 'node:child_process';
+import {
+  execFile as execFileCallback,
+  spawn as spawnChild,
+} from 'node:child_process';
 import { promisify } from 'node:util';
 import {
   access,
@@ -10,6 +13,7 @@ import {
   stat,
 } from 'node:fs/promises';
 import { basename, dirname, join, win32 as windowsPath } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 
@@ -42,6 +46,22 @@ function assertWritableParent(directory) {
   return access(directory, constants.W_OK);
 }
 
+function updateError(message, updatePhase, cause) {
+  const error = new Error(message, cause === undefined ? undefined : { cause });
+  error.updatePhase = updatePhase;
+  return error;
+}
+
+async function confirmDetachedSpawn(child) {
+  // child_process reports an invalid executable asynchronously. Do not tell the
+  // user that quitting will update their app until the helper really started.
+  if (typeof child?.once !== 'function') return;
+  await new Promise((resolve, reject) => {
+    child.once('spawn', resolve);
+    child.once('error', reject);
+  });
+}
+
 async function findMountedApp(mountPoint) {
   const entries = await readdir(mountPoint);
   const name = entries.find((entry) => entry === 'Hyperion.app');
@@ -63,9 +83,10 @@ async function verifyMacAppSignature(appPath, execFile) {
     });
   } catch (error) {
     if (error?.code === 'ETIMEDOUT')
-      throw new Error(
+      throw updateError(
         'La verificación estricta de firma de Hyperion.app agotó el límite de quince minutos. La actualización se canceló y no se reemplazó la instalación actual.',
-        { cause: error },
+        'verification',
+        error,
       );
     const status = Number.isInteger(error?.code)
       ? ` (código ${error.code})`
@@ -74,9 +95,10 @@ async function verifyMacAppSignature(appPath, execFile) {
       .trim()
       .replace(/\s+/g, ' ')
       .slice(0, 1200);
-    throw new Error(
+    throw updateError(
       `La verificación estricta de firma de Hyperion.app falló${status}. La actualización se canceló y no se reemplazó la instalación actual.${diagnostic ? ` Diagnóstico de codesign: ${diagnostic}` : ''}`,
-      { cause: error },
+      'verification',
+      error,
     );
   }
 }
@@ -104,8 +126,9 @@ export async function applyMacDmg(
   try {
     await ensureWritable(parent);
   } catch {
-    throw new Error(
+    throw updateError(
       'No hay permiso de escritura para reemplazar Hyperion.app. No se modificó la instalación.',
+      'replacement',
     );
   }
   await mkdir(mountPoint, { recursive: true, mode: 0o700 });
@@ -113,22 +136,40 @@ export async function applyMacDmg(
   const backup = `${currentApp}.updating-backup`;
   let renamed = false;
   try {
-    await execFile(
-      'hdiutil',
-      [
-        'attach',
-        '-readonly',
-        '-nobrowse',
-        '-mountpoint',
-        mountPoint,
-        installerPath,
-      ],
-      { timeout: 120000 },
-    );
-    attached = true;
-    const incoming = await findMountedApp(mountPoint);
-    await verifyMacAppSignature(incoming, execFile);
-    await rename(currentApp, backup);
+    let incoming;
+    try {
+      await execFile(
+        'hdiutil',
+        [
+          'attach',
+          '-readonly',
+          '-nobrowse',
+          '-mountpoint',
+          mountPoint,
+          installerPath,
+        ],
+        { timeout: 120000 },
+      );
+      attached = true;
+      incoming = await findMountedApp(mountPoint);
+      await verifyMacAppSignature(incoming, execFile);
+    } catch (error) {
+      if (error?.updatePhase) throw error;
+      throw updateError(
+        `No se pudo montar o verificar el DMG de Hyperion. La instalación actual no se modificó. ${String(error?.message || error)}`,
+        'verification',
+        error,
+      );
+    }
+    try {
+      await rename(currentApp, backup);
+    } catch (error) {
+      throw updateError(
+        `macOS no permitió preparar el reemplazo de Hyperion.app. La instalación actual se conserva. ${String(error?.message || error)}`,
+        'replacement',
+        error,
+      );
+    }
     renamed = true;
     try {
       // ditto is the native macOS bundle copier: it preserves resource forks,
@@ -147,7 +188,12 @@ export async function applyMacDmg(
       } catch {
         // The finally block makes one best-effort restore attempt as well.
       }
-      throw error;
+      if (error?.updatePhase) throw error;
+      throw updateError(
+        `macOS no pudo reemplazar Hyperion.app. La instalación anterior se restauró. ${String(error?.message || error)}`,
+        'replacement',
+        error,
+      );
     }
     await rm(backup, { recursive: true, force: true });
     renamed = false;
@@ -170,6 +216,138 @@ export async function applyMacDmg(
     }
     await rm(mountPoint, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/**
+ * Verify the incoming signed bundle while the UI is still alive, then launch a
+ * detached helper. That helper waits for this process to quit before it moves
+ * /Applications/Hyperion.app, avoiding a ditto copy over a live executable.
+ */
+export async function scheduleMacDmgUpdate(
+  installerPath,
+  {
+    executablePath = process.execPath,
+    execFile = defaultExecFile,
+    spawn = spawnChild,
+    mountPoint = join(tmpdir(), `hyperion-update-preflight-${randomUUID()}`),
+    ensureWritable = assertWritableParent,
+    userDataPath,
+    version,
+    asset,
+    parentPid = process.pid,
+    helperPath = fileURLToPath(
+      new URL('./macos-update-helper.mjs', import.meta.url),
+    ),
+  } = {},
+) {
+  if (!installerPath.endsWith('.dmg'))
+    throw updateError(
+      'El instalador de macOS debe ser un DMG verificado.',
+      'verification',
+    );
+  if (typeof userDataPath !== 'string' || !userDataPath)
+    throw updateError(
+      'No se encontró el almacenamiento local para completar la actualización.',
+      'replacement',
+    );
+  if (typeof version !== 'string' || !version)
+    throw updateError(
+      'La versión de actualización no es válida.',
+      'verification',
+    );
+  if (
+    !asset ||
+    !Number.isSafeInteger(asset.size) ||
+    asset.size <= 0 ||
+    !/^sha256:[a-f0-9]{64}$/.test(asset.digest || '')
+  )
+    throw updateError(
+      'La integridad esperada del instalador no es válida.',
+      'verification',
+    );
+  const currentApp = resolveAppBundle(executablePath);
+  try {
+    await ensureWritable(dirname(currentApp));
+  } catch (error) {
+    throw updateError(
+      'macOS no permite escribir en la carpeta de Hyperion. La instalación actual no se modificó.',
+      'replacement',
+      error,
+    );
+  }
+  await mkdir(mountPoint, { recursive: true, mode: 0o700 });
+  let attached = false;
+  try {
+    try {
+      await execFile(
+        'hdiutil',
+        [
+          'attach',
+          '-readonly',
+          '-nobrowse',
+          '-mountpoint',
+          mountPoint,
+          installerPath,
+        ],
+        { timeout: 120000 },
+      );
+      attached = true;
+      await verifyMacAppSignature(await findMountedApp(mountPoint), execFile);
+    } catch (error) {
+      if (error?.updatePhase) throw error;
+      throw updateError(
+        `No se pudo montar o verificar el DMG de Hyperion. La instalación actual no se modificó. ${String(error?.message || error)}`,
+        'verification',
+        error,
+      );
+    }
+  } finally {
+    if (attached)
+      await execFile('hdiutil', ['detach', mountPoint, '-force'], {
+        timeout: 60000,
+      }).catch(() => {});
+    await rm(mountPoint, { recursive: true, force: true }).catch(() => {});
+  }
+  let child;
+  try {
+    child = spawn(
+      executablePath,
+      [
+        helperPath,
+        JSON.stringify({
+          installerPath,
+          currentApp,
+          userDataPath,
+          version,
+          asset: { size: asset.size, digest: asset.digest },
+          parentPid,
+        }),
+      ],
+      {
+        detached: true,
+        stdio: 'ignore',
+        shell: false,
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      },
+    );
+  } catch (error) {
+    throw updateError(
+      `No se pudo preparar el reemplazo de Hyperion.app. La instalación actual se conserva. ${String(error?.message || error)}`,
+      'replacement',
+      error,
+    );
+  }
+  try {
+    await confirmDetachedSpawn(child);
+  } catch (error) {
+    throw updateError(
+      `No se pudo iniciar el reemplazo de Hyperion.app. La instalación actual se conserva. ${String(error?.message || error)}`,
+      'replacement',
+      error,
+    );
+  }
+  child.unref();
+  return { scheduled: true, currentApp };
 }
 
 async function exists(path) {
@@ -226,8 +404,10 @@ export async function applyWindowsInstaller(
 export async function applyVerifiedInstaller(
   installerPath,
   platform = process.platform,
+  options = {},
 ) {
-  if (platform === 'darwin') return applyMacDmg(installerPath);
+  if (platform === 'darwin')
+    return scheduleMacDmgUpdate(installerPath, options);
   if (platform === 'win32') return applyWindowsInstaller(installerPath);
   throw new Error('Actualización automática no disponible en esta plataforma.');
 }

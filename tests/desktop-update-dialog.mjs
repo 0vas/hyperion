@@ -30,11 +30,7 @@ test('Actualizar y reiniciar requires consent, downloads under userData/updates,
   const controller = createUpdateController({
     platform: 'darwin',
     channel: 'preview',
-    app: {
-      ...app,
-      relaunch: () => calls.push(['relaunch']),
-      quit: () => calls.push(['quit']),
-    },
+    app: { ...app, quit: () => calls.push(['quit']) },
     markRefresh: () => calls.push(['mark-refresh']),
     getWindow: () => ({
       isDestroyed: () => false,
@@ -55,8 +51,8 @@ test('Actualizar y reiniciar requires consent, downloads under userData/updates,
       onProgress(0.5);
       onProgress(1);
     },
-    apply: async (file) => {
-      calls.push(['apply', file]);
+    apply: async (file, platform, options) => {
+      calls.push(['apply', file, platform, options.version]);
     },
     shell: { showItemInFolder: (path) => calls.push(['show', path]) },
   });
@@ -81,9 +77,7 @@ test('Actualizar y reiniciar requires consent, downloads under userData/updates,
   );
   assert.deepEqual(calls, [
     ['download', '2026.10.15.1916', installer],
-    ['mark-refresh'],
-    ['apply', installer],
-    ['relaunch'],
+    ['apply', installer, 'darwin', '2026.10.15.1916'],
     ['quit'],
   ]);
   assert.deepEqual(progress, [0.5, 1, 0, -1]);
@@ -117,7 +111,7 @@ test('Windows Actualizar y reiniciar applies then quits without app.relaunch', a
   await controller.check();
   assert.deepEqual(
     calls.map((c) => c[0]),
-    ['download', 'mark-refresh', 'apply', 'quit'],
+    ['download', 'apply', 'mark-refresh', 'quit'],
   );
 });
 
@@ -143,7 +137,6 @@ test('macOS names the indeterminate signature-and-integrity phase without permit
       relaunch: () => calls.push(['relaunch']),
       quit: () => calls.push(['quit']),
     },
-    markRefresh: () => calls.push(['mark-refresh']),
     getWindow: () => window,
     check: async () => update,
     dialog: { showMessageBox: async () => ({ response: 0 }) },
@@ -160,7 +153,7 @@ test('macOS names the indeterminate signature-and-integrity phase without permit
   await applying;
   assert.deepEqual(titles, ['Hyperion — Verificando firma e integridad…']);
   assert.deepEqual(progress, [[0, { mode: 'indeterminate' }]]);
-  assert.deepEqual(calls, [['download'], ['mark-refresh']]);
+  assert.deepEqual(calls, [['download']]);
 
   finishApply();
   await checking;
@@ -169,12 +162,50 @@ test('macOS names the indeterminate signature-and-integrity phase without permit
     'Hyperion — Your work, step by step',
   ]);
   assert.deepEqual(progress, [[0, { mode: 'indeterminate' }], [-1]]);
-  assert.deepEqual(calls, [
-    ['download'],
-    ['mark-refresh'],
-    ['relaunch'],
-    ['quit'],
+  assert.deepEqual(calls, [['download'], ['quit']]);
+});
+
+test('macOS restores its title after a verification failure and never suggests installing an unverified DMG', async () => {
+  const titles = [];
+  const messages = [];
+  const window = {
+    isDestroyed: () => false,
+    getTitle: () => 'Hyperion — Your work, step by step',
+    setTitle: (title) => titles.push(title),
+    setProgressBar() {},
+  };
+  const controller = createUpdateController({
+    platform: 'darwin',
+    app,
+    getWindow: () => window,
+    check: async () => update,
+    dialog: {
+      showMessageBox: async (_window, options) => {
+        messages.push(options);
+        return { response: 0 };
+      },
+    },
+    download: async () => {},
+    apply: async () => {
+      const error = new Error('codesign rejected the incoming app');
+      error.updatePhase = 'verification';
+      throw error;
+    },
+    shell: {
+      showItemInFolder: () => assert.fail('must not show unverified DMG'),
+    },
+  });
+  await controller.check();
+  assert.deepEqual(titles, [
+    'Hyperion — Verificando firma e integridad…',
+    'Hyperion — Your work, step by step',
   ]);
+  const failure = messages.at(-1);
+  assert.equal(
+    failure.message,
+    'No se pudo verificar la actualización. La instalación actual no se modificó.',
+  );
+  assert.deepEqual(failure.buttons, ['Listo']);
 });
 
 test('Ahora no and cancelled save-as never download or apply', async () => {
@@ -259,7 +290,9 @@ test('apply failure offers Mostrar instalador and does not quit', async () => {
     },
     download: async () => {},
     apply: async () => {
-      throw new Error('codesign failed');
+      const error = new Error('Operation not permitted');
+      error.updatePhase = 'replacement';
+      throw error;
     },
     shell: { showItemInFolder: (path) => calls.push(['show', path]) },
   });

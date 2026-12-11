@@ -1,6 +1,7 @@
 import { parseCalVer } from './release-version.cjs';
 import { createHash, randomUUID } from 'node:crypto';
-import { open, rename, rm } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { open, rename, rm, stat } from 'node:fs/promises';
 
 const releasesURL =
   'https://api.github.com/repos/0vas/hyperion/releases?per_page=30';
@@ -197,4 +198,24 @@ export async function downloadUpdate(
     await file?.close();
     await rm(temporary, { force: true });
   }
+}
+
+/** Recheck deferred installer bytes before a post-quit helper consumes them. */
+export async function verifyDownloadedInstaller(installerPath, asset) {
+  if (
+    !asset ||
+    !Number.isSafeInteger(asset.size) ||
+    asset.size <= 0 ||
+    !/^sha256:[a-f0-9]{64}$/.test(asset.digest || '')
+  )
+    throw new Error('La integridad esperada del instalador no es válida.');
+  const info = await stat(installerPath);
+  if (!info.isFile() || info.size !== asset.size)
+    throw new Error('El tamaño del instalador ya no coincide con GitHub.');
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(installerPath)) hash.update(chunk);
+  if (`sha256:${hash.digest('hex')}` !== asset.digest)
+    throw new Error(
+      'La integridad del instalador cambió después de descargarlo. La actualización se canceló.',
+    );
 }

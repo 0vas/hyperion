@@ -49,15 +49,17 @@ export function createUpdateController({
   apply = applyVerifiedInstaller,
   platform = process.platform,
   markRefresh = () => markPostUpdateRefresh(app.getPath('userData')),
-  relaunch = async (installerPath) => {
-    // Consent for Actualizar y reiniciar covers same-install connection refresh
-    // on the next boot. Mark before apply/quit so the new process can consume it.
-    markRefresh();
-    await apply(installerPath);
-    // macOS: do not open -n while this process still holds the single-instance
-    // lock (the new instance would quit immediately). Schedule relaunch after
-    // quit so the lock is released first. Windows: the NSIS spawn relaunches.
-    if (platform === 'darwin') app.relaunch();
+  relaunch = async (installerPath, version, updateAsset) => {
+    await apply(installerPath, platform, {
+      userDataPath: app.getPath('userData'),
+      version,
+      asset: updateAsset,
+      parentPid: process.pid,
+    });
+    // macOS uses a detached helper after this process exits. It writes a result
+    // read by the new app, so this UI never claims an install before the copy
+    // and post-copy signature check have succeeded. NSIS relaunches itself.
+    if (platform !== 'darwin') markRefresh();
     app.quit();
   },
 }) {
@@ -151,19 +153,32 @@ export function createUpdateController({
             ? beginMacVerificationPhase(window, t)
             : () => {};
         try {
-          await relaunch(destination);
+          await relaunch(destination, update.version, update.asset);
         } catch (error) {
+          const verificationFailure = error?.updatePhase === 'verification';
+          const replacementFailure = error?.updatePhase === 'replacement';
+          const manualRecovery = platform !== 'darwin' || replacementFailure;
           const failed = await dialog.showMessageBox(window, {
             type: 'error',
-            message: t(
-              'No se pudo aplicar la actualización. La instalación actual no se modificó.',
-            ),
+            message: verificationFailure
+              ? t(
+                  'No se pudo verificar la actualización. La instalación actual no se modificó.',
+                )
+              : t(
+                  'No se pudo aplicar la actualización. La instalación actual no se modificó.',
+                ),
             detail: String(error.message || error),
-            buttons: [t('Mostrar instalador'), t('Listo')],
-            cancelId: 1,
+            // Never direct a user to manually install a DMG that failed the
+            // signature gate. A replacement failure happens only after the
+            // verified installer was accepted, so Finder recovery is useful.
+            buttons: manualRecovery
+              ? [t('Mostrar instalador'), t('Listo')]
+              : [t('Listo')],
+            cancelId: manualRecovery ? 1 : 0,
             defaultId: 0,
           });
-          if (failed.response === 0) shell.showItemInFolder(destination);
+          if (manualRecovery && failed.response === 0)
+            shell.showItemInFolder(destination);
         } finally {
           endVerificationPhase();
         }

@@ -14,8 +14,10 @@ import {
   MAC_APP_SIGNATURE_TIMEOUT_MS,
   resolveAppBundle,
   applyMacDmg,
+  scheduleMacDmgUpdate,
   applyWindowsInstaller,
 } from '../desktop/apply-update.mjs';
+import { runMacUpdateHelper } from '../desktop/macos-update-helper.mjs';
 import dmgVerifier from '../desktop/verify-macos-dmg.cjs';
 
 const { verifyMacDmg } = dmgVerifier;
@@ -347,6 +349,134 @@ test('applyMacDmg refuses unwritable destination and never leaves a half-replace
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('scheduleMacDmgUpdate verifies the mounted bundle before scheduling a detached post-quit replacement', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-schedule-mac-'));
+  const mount = join(root, 'mount');
+  const current = join(root, 'Hyperion.app');
+  const incoming = join(mount, 'Hyperion.app');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+  mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+  writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+  writeFileSync(dmg, 'dmg');
+  const calls = [];
+  const spawned = [];
+  try {
+    const result = await scheduleMacDmgUpdate(dmg, {
+      executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+      mountPoint: mount,
+      userDataPath: root,
+      version: '2026.12.11.1605',
+      asset: { size: 3, digest: `sha256:${'a'.repeat(64)}` },
+      parentPid: 1234,
+      execFile: async (command, args) => {
+        calls.push([command, ...args]);
+        if (command === 'hdiutil' || command === 'codesign') return {};
+        throw new Error(`unexpected ${command}`);
+      },
+      spawn: (file, args, options) => {
+        spawned.push({ file, args, options });
+        return { unref() {} };
+      },
+    });
+    assert.equal(result.scheduled, true);
+    assert.ok(calls.some(([command]) => command === 'codesign'));
+    assert.equal(spawned.length, 1);
+    assert.equal(
+      spawned[0].file,
+      join(current, 'Contents', 'MacOS', 'Hyperion'),
+    );
+    assert.equal(spawned[0].options.detached, true);
+    assert.equal(spawned[0].options.shell, false);
+    assert.equal(spawned[0].options.env.ELECTRON_RUN_AS_NODE, '1');
+    const payload = JSON.parse(spawned[0].args.at(-1));
+    assert.equal(payload.currentApp, current);
+    assert.equal(payload.version, '2026.12.11.1605');
+    assert.deepEqual(payload.asset, {
+      size: 3,
+      digest: `sha256:${'a'.repeat(64)}`,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('post-quit macOS helper replaces then relaunches, and records only a completed install', async () => {
+  const events = [];
+  await runMacUpdateHelper(
+    {
+      installerPath: '/tmp/Hyperion.dmg',
+      currentApp: '/Applications/Hyperion.app',
+      userDataPath: '/tmp/hyperion-user-data',
+      version: '2026.12.11.1605',
+      asset: { size: 3, digest: `sha256:${'a'.repeat(64)}` },
+      parentPid: 1234,
+    },
+    {
+      waitForExit: async (pid) => events.push(['wait', pid]),
+      verifyInstaller: async (installer, asset) =>
+        events.push(['digest', installer, asset.size]),
+      apply: async (installer, options) =>
+        events.push(['apply', installer, options.executablePath]),
+      relaunch: async (appPath) => events.push(['relaunch', appPath]),
+      writeResult: (_path, result) => events.push(['result', result]),
+    },
+  );
+  assert.deepEqual(events, [
+    ['wait', 1234],
+    ['digest', '/tmp/Hyperion.dmg', 3],
+    [
+      'apply',
+      '/tmp/Hyperion.dmg',
+      '/Applications/Hyperion.app/Contents/MacOS/Hyperion',
+    ],
+    ['result', { state: 'installed', version: '2026.12.11.1605' }],
+    ['relaunch', '/Applications/Hyperion.app'],
+  ]);
+});
+
+test('post-quit macOS helper keeps the restored app and records a replacement failure', async () => {
+  const events = [];
+  await assert.rejects(
+    runMacUpdateHelper(
+      {
+        installerPath: '/tmp/Hyperion.dmg',
+        currentApp: '/Applications/Hyperion.app',
+        userDataPath: '/tmp/hyperion-user-data',
+        version: '2026.12.11.1605',
+        asset: { size: 3, digest: `sha256:${'a'.repeat(64)}` },
+        parentPid: 1234,
+      },
+      {
+        waitForExit: async () => {},
+        verifyInstaller: async () => {},
+        apply: async () => {
+          const error = new Error('Operation not permitted');
+          error.updatePhase = 'replacement';
+          throw error;
+        },
+        relaunch: async (appPath) => events.push(['relaunch', appPath]),
+        writeResult: (_path, result) => events.push(['result', result]),
+      },
+    ),
+    /Operation not permitted/,
+  );
+  assert.deepEqual(events, [
+    [
+      'result',
+      {
+        state: 'failed',
+        phase: 'replacement',
+        version: '2026.12.11.1605',
+        installerPath: '/tmp/Hyperion.dmg',
+        detail: 'Operation not permitted',
+      },
+    ],
+    ['relaunch', '/Applications/Hyperion.app'],
+  ]);
 });
 
 test('applyWindowsInstaller invokes only the verified path through execFile with silent update flags', async () => {

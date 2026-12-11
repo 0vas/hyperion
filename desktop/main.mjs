@@ -26,6 +26,7 @@ import {
 import { createUpdateController } from './update-dialog.mjs';
 import { scheduleStartupUpdateCheck } from './startup-update-check.mjs';
 import { consumePostUpdateRefresh } from './post-update-refresh.mjs';
+import { consumeMacUpdateResult } from './macos-update-status.mjs';
 import { refreshSameInstallConflicts } from '../dist/adapters/post-update-connections.js';
 import { recoverStartup } from './startup.mjs';
 import {
@@ -510,6 +511,47 @@ if (!app.requestSingleInstanceLock()) {
         !existsSync(resolve(target.directory, 'desktop-onboarding.json'))
       )
         await connect();
+      const macUpdate = consumeMacUpdateResult(app.getPath('userData'));
+      if (macUpdate?.state === 'installed') {
+        // The detached helper writes this only after the copied app passed its
+        // strict signature check. It is the first point at which this process
+        // may truthfully say a new CalVer is installed.
+        markPostUpdateRefresh(app.getPath('userData'));
+        await dialog.showMessageBox(window, {
+          type: 'info',
+          message: t('Hyperion se actualizó'),
+          detail: t('Versión instalada: {0}.', { 0: macUpdate.version }),
+          buttons: [t('Listo')],
+        });
+      } else if (macUpdate?.state === 'failed') {
+        const replacementFailed = macUpdate.phase === 'replacement';
+        const recovery = await dialog.showMessageBox(window, {
+          type: 'error',
+          message: replacementFailed
+            ? t('macOS no pudo reemplazar Hyperion')
+            : t('No se pudo verificar la actualización'),
+          detail: replacementFailed
+            ? t(
+                'La actualización se verificó, pero macOS no permitió reemplazar la app. La instalación actual se conserva. Abre el instalador y mueve Hyperion.app a Aplicaciones, reemplazando la copia existente. {0}',
+                { 0: macUpdate.detail },
+              )
+            : t(
+                'La firma del paquete no pudo confirmarse después del reinicio. La instalación actual se conserva. {0}',
+                { 0: macUpdate.detail },
+              ),
+          buttons: replacementFailed
+            ? [t('Mostrar instalador'), t('Listo')]
+            : [t('Listo')],
+          cancelId: replacementFailed ? 1 : 0,
+          defaultId: 0,
+        });
+        if (
+          replacementFailed &&
+          recovery.response === 0 &&
+          macUpdate.installerPath.endsWith('.dmg')
+        )
+          shell.showItemInFolder(macUpdate.installerPath);
+      }
       if (consumePostUpdateRefresh(app.getPath('userData'))) {
         try {
           const refreshed = await refreshSameInstallConflicts({
