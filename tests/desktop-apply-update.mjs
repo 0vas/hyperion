@@ -431,7 +431,7 @@ test('post-quit macOS helper records a provisional launch, never a claimed insta
     [
       'apply',
       '/tmp/Hyperion.dmg',
-      '/Applications/Hyperion.app/Contents/MacOS/Hyperion',
+      join('/Applications/Hyperion.app', 'Contents', 'MacOS', 'Hyperion'),
     ],
     [
       'result',
