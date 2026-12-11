@@ -98,6 +98,7 @@ import { BpmnSymbol } from './BpmnSymbol';
 import { StartAnchorNode } from './StartAnchorNode';
 import { HumanForm } from './HumanForm';
 import { draftFromOutputValues, parseField } from './decision-form';
+import { attentionStep } from './attention';
 import { canvasInsets, previewTileBreakpoint, resultadoDock } from './viewport';
 import {
   previewBubbleLayout,
@@ -1868,6 +1869,13 @@ export function App() {
       // existing refresh sequence.
       if (type === 'pause' || type === 'resume')
         setRuns((previous) => mergeRuns(previous, [updated]));
+      if (type === 'resume') {
+        // The resume receipt can make the next task eligible while the
+        // paused task remains the locally focused node. Request that exact
+        // canonical attention target now instead of waiting for a later poll.
+        const next = attentionStep(updated.steps, focusedStepId);
+        if (next) setFocusRequest({ id: next.id, nonce: ++focusNonce.current });
+      }
       setAnswer('');
       const automaticContinuation =
         ['submit', 'approve'].includes(type) &&
