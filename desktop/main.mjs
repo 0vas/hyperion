@@ -25,11 +25,7 @@ import {
 } from '../dist/adapters/desktop.js';
 import { createUpdateController } from './update-dialog.mjs';
 import { scheduleStartupUpdateCheck } from './startup-update-check.mjs';
-import { consumePostUpdateRefresh } from './post-update-refresh.mjs';
-import {
-  confirmMacUpdateResult,
-  consumeMacUpdateResult,
-} from './macos-update-status.mjs';
+import { reconcilePostUpdateStartup } from './post-update-startup.mjs';
 import { refreshSameInstallConflicts } from '../dist/adapters/post-update-connections.js';
 import { recoverStartup } from './startup.mjs';
 import {
@@ -514,19 +510,22 @@ if (!app.requestSingleInstanceLock()) {
         !existsSync(resolve(target.directory, 'desktop-onboarding.json'))
       )
         await connect();
-      const macUpdate = confirmMacUpdateResult(
-        consumeMacUpdateResult(app.getPath('userData')),
-        VERSION,
-      );
+      const postUpdate = await reconcilePostUpdateStartup({
+        userDataPath: app.getPath('userData'),
+        bundledCalVer: VERSION,
+        connection: { directory: target.directory, url: target.service },
+        refreshConnections: refreshSameInstallConflicts,
+        record: diagnostics,
+      });
+      const macUpdate = postUpdate.update;
       if (macUpdate?.state === 'installed') {
         // The detached helper writes this only after the copied app passed its
         // strict signature check. It is the first point at which this process
         // may truthfully say a new CalVer is installed.
-        markPostUpdateRefresh(app.getPath('userData'));
         await dialog.showMessageBox(window, {
           type: 'info',
           message: t('Hyperion se actualizó'),
-          detail: `${t('Versión instalada: {0}.', { 0: macUpdate.version })}${macUpdate.cleanupWarning ? `\n\n${macUpdate.cleanupWarning}` : ''}`,
+          detail: `${t('Versión instalada: {0}.', { 0: macUpdate.version })}${macUpdate.cleanupWarning ? `\n\n${macUpdate.cleanupWarning}` : ''}${postUpdate.scheduleError ? `\n\n${t('La actualización se instaló, pero no se pudieron actualizar automáticamente las conexiones. Puedes revisarlas en Conexiones.')}` : ''}`,
           buttons: [t('Listo')],
         });
       } else if (macUpdate?.state === 'failed') {
@@ -566,39 +565,38 @@ if (!app.requestSingleInstanceLock()) {
         )
           shell.showItemInFolder(macUpdate.installerPath);
       }
-      if (consumePostUpdateRefresh(app.getPath('userData'))) {
-        try {
-          const refreshed = await refreshSameInstallConflicts({
-            directory: target.directory,
-            url: target.service,
-          });
-          if (refreshed.replaced.length > 0) {
-            const names = refreshed.replaced
-              .map((id) =>
-                id === 'claude-desktop'
-                  ? 'Claude Desktop'
-                  : id === 'claude-code'
-                    ? 'Claude Code'
-                    : id === 'antigravity'
-                      ? 'Antigravity'
-                      : id === 'codex'
-                        ? 'Codex'
-                        : 'Cursor',
-              )
-              .join(', ');
-            await dialog.showMessageBox(window, {
-              type: 'info',
-              message: t('Conexiones actualizadas'),
-              detail: t(
-                'Tras la actualización se actualizaron las conexiones de esta instalación: {0}. Las entradas ajenas o en conflicto distinto siguen en Conexiones.',
-                { 0: names },
-              ),
-              buttons: [t('Listo')],
-            });
-          }
-        } catch (error) {
-          report(error);
-        }
+      if (postUpdate.refreshError) {
+        await dialog.showMessageBox(window, {
+          type: 'warning',
+          message: t('Conexiones sin actualizar'),
+          detail: t(
+            'La actualización ya está instalada, pero no se pudieron actualizar las conexiones de esta instalación. Puedes revisarlas en Conexiones.',
+          ),
+          buttons: [t('Listo')],
+        });
+      } else if (postUpdate.refresh?.replaced.length > 0) {
+        const names = postUpdate.refresh.replaced
+          .map((id) =>
+            id === 'claude-desktop'
+              ? 'Claude Desktop'
+              : id === 'claude-code'
+                ? 'Claude Code'
+                : id === 'antigravity'
+                  ? 'Antigravity'
+                  : id === 'codex'
+                    ? 'Codex'
+                    : 'Cursor',
+          )
+          .join(', ');
+        await dialog.showMessageBox(window, {
+          type: 'info',
+          message: t('Conexiones actualizadas'),
+          detail: t(
+            'Tras la actualización se actualizaron las conexiones de esta instalación: {0}. Las entradas ajenas o en conflicto distinto siguen en Conexiones.',
+            { 0: names },
+          ),
+          buttons: [t('Listo')],
+        });
       }
       startupUpdateScheduler.cancel();
       startupUpdateScheduler = scheduleStartupUpdateCheck({
