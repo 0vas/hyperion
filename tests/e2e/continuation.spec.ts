@@ -161,7 +161,7 @@ test('a saved decision without an executor explains the handoff instead of sugge
     .click();
   await expect(
     page.getByText(
-      'Elección guardada. El siguiente paso está listo; copia la continuación si el chat local ya no está activo.',
+      'Elección guardada. La sesión local no puede continuar con seguridad; copia la continuación para enviarla manualmente.',
       { exact: true },
     ),
   ).toBeVisible();

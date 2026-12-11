@@ -1619,7 +1619,9 @@ for (const locale of ['es', 'en'] as const) {
           error: 'Artifact unavailable',
         },
       ]);
-      const details = panel.getByText('Detalles técnicos').last();
+      const details = panel
+        .getByText(locale === 'es' ? 'Detalles técnicos' : 'Technical details')
+        .last();
       await expect(details).toBeVisible();
       await details.focus();
       await details.press('Enter');
@@ -2167,8 +2169,11 @@ test('Desktop live Codex chat renders protocol events and makes a real stop requ
     await expect(
       panel.getByTestId('live-chat-message-assistant'),
     ).toContainText('La tarea empezó.');
-    await panel.getByTestId('live-chat-activity').locator('summary').click();
-    await expect(panel.getByText('Hyperion: hyperion_step')).toBeVisible();
+    await expect(
+      panel
+        .getByTestId('live-chat-activity-row')
+        .getByText('Hyperion: hyperion_step'),
+    ).toBeVisible();
     await panel.getByTestId('live-chat-stop').click();
     await expect(
       panel.getByTestId('live-chat-message-assistant'),

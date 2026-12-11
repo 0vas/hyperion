@@ -87,6 +87,11 @@ for (const mode of ['unavailable', 'rejected'] as const)
         });
         await chooseFromAppMenu(page, 'Check for updates…');
         await expect(page.getByRole('menu')).toHaveCount(0);
+        if (mode === 'rejected')
+          await expect(page.locator('html')).toHaveAttribute(
+            'data-synthetic-update-calls',
+            '1',
+          );
         const notice = page.locator('.canvas-notice');
         const copy =
           mode === 'unavailable'
