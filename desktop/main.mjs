@@ -516,7 +516,7 @@ if (!app.requestSingleInstanceLock()) {
         await connect();
       const macUpdate = confirmMacUpdateResult(
         consumeMacUpdateResult(app.getPath('userData')),
-        app.getVersion(),
+        VERSION,
       );
       if (macUpdate?.state === 'installed') {
         // The detached helper writes this only after the copied app passed its

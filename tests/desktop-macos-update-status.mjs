@@ -27,7 +27,7 @@ test('a macOS helper result is consumed once and requires the new runtime versio
   }
 });
 
-test('a signed copied payload with the wrong running version is not reported as installed', () => {
+test('a signed copied payload with the wrong bundled CalVer is not reported as installed', () => {
   assert.deepEqual(
     confirmMacUpdateResult(
       { state: 'launching', version: '2026.12.11.1605' },
@@ -38,12 +38,15 @@ test('a signed copied payload with the wrong running version is not reported as 
       phase: 'version',
       version: '2026.12.11.1605',
       detail:
-        'La app relanzada informó la versión 2026.12.11.1604, no la versión esperada 2026.12.11.1605.',
+        'La app relanzada contiene el CalVer 2026.12.11.1604, no el CalVer esperado 2026.12.11.1605.',
     },
   );
 });
 
-test('only an exact app.getVersion confirmation reports the installed CalVer', () => {
+test('the signed bundled CalVer, not Electron compatibility app.getVersion, confirms install', () => {
+  const electronCompatibilityVersion = '2026.12.11-build.1225';
+  const bundledCalVer = '2026.12.11.1605';
+  assert.notEqual(electronCompatibilityVersion, bundledCalVer);
   assert.deepEqual(
     confirmMacUpdateResult(
       {
@@ -51,7 +54,7 @@ test('only an exact app.getVersion confirmation reports the installed CalVer', (
         version: '2026.12.11.1605',
         cleanupWarning: 'Backup will be reconciled later',
       },
-      '2026.12.11.1605',
+      bundledCalVer,
     ),
     {
       state: 'installed',
