@@ -1028,7 +1028,14 @@ export function App() {
   const activity = useReceiptActivity(run);
   useEffect(() => {
     setFollowing(preferences.follow);
-    setNotice('');
+    // Update results come from the native application menu, not a workflow.
+    // Keep them visible while an asynchronously loaded run becomes selected;
+    // workflow notices still reset with the run as before.
+    setNotice((current) =>
+      typeof current === 'object' && current.kind === 'desktop-update'
+        ? current
+        : '',
+    );
     setFocusedStepId('');
     setFocusRequest(null);
   }, [run?.id, preferences.follow]);
@@ -1855,6 +1862,12 @@ export function App() {
           ? { acknowledgeIrreversible: true }
           : {}),
       });
+      // A pause/resume receipt is a canonical snapshot. Apply it immediately
+      // so navigation and follow mode do not wait for the next polling tick
+      // after resuming a paused run. Other human handoffs retain their
+      // existing refresh sequence.
+      if (type === 'pause' || type === 'resume')
+        setRuns((previous) => mergeRuns(previous, [updated]));
       setAnswer('');
       const automaticContinuation =
         ['submit', 'approve'].includes(type) &&

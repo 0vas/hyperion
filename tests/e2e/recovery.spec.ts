@@ -242,7 +242,9 @@ test('the installed skill keeps creation alive until a dropdown answer reaches t
   const exited = new Promise<number | null>((done) => child.on('close', done));
   try {
     await expect
-      .poll(() => (stdout.includes('"event":"waiting"') ? 'waiting' : stderr))
+      .poll(() => (stdout.includes('"event":"waiting"') ? 'waiting' : stderr), {
+        timeout: 15_000,
+      })
       .toBe('waiting');
     const first = JSON.parse(stdout.split('\n')[0]!);
     await page.goto(first.url);

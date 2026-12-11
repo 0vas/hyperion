@@ -68,9 +68,13 @@ test('an agent creates a workflow; the human supplies input and approves; the ag
     .getByLabel('Tu respuesta')
     .fill('Quiero preparar una guía de contribución.');
   await page.getByRole('button', { name: 'Enviar respuesta' }).click();
+  await page.getByLabel('Ir a tarea').selectOption('gate');
   await page
-    .getByRole('button', { name: 'Ver paso: Aprobar el siguiente paso' })
+    .getByRole('button', { name: 'Abrir tarea enfocada', exact: true })
     .click();
+  await expect(
+    resultado(page).getByRole('heading', { name: 'Aprobar el siguiente paso' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Aprobar paso' }).click();
   await expect(
     page

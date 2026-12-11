@@ -103,6 +103,8 @@ for (const mode of ['unavailable', 'rejected'] as const)
                 en: 'Could not check for updates. Try again from Hyperion → Check for updates…',
                 es: 'No se pudo buscar actualizaciones. Inténtalo de nuevo desde Hyperion → Buscar actualizaciones…',
               };
+        await expect(notice).toBeVisible();
+        await expect(notice).toContainText(copy.en);
         for (const locale of ['en', 'es', 'en'] as const) {
           await page.evaluate(
             (locale) => window.hyperionDesktop!.setLanguage(locale),
