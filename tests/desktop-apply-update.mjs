@@ -404,7 +404,7 @@ test('scheduleMacDmgUpdate verifies the mounted bundle before scheduling a detac
   }
 });
 
-test('post-quit macOS helper replaces then relaunches, and records only a completed install', async () => {
+test('post-quit macOS helper records a provisional launch, never a claimed install', async () => {
   const events = [];
   await runMacUpdateHelper(
     {
@@ -433,9 +433,111 @@ test('post-quit macOS helper replaces then relaunches, and records only a comple
       '/tmp/Hyperion.dmg',
       '/Applications/Hyperion.app/Contents/MacOS/Hyperion',
     ],
-    ['result', { state: 'installed', version: '2026.12.11.1605' }],
+    [
+      'result',
+      {
+        state: 'launching',
+        version: '2026.12.11.1605',
+        cleanupWarning: undefined,
+      },
+    ],
     ['relaunch', '/Applications/Hyperion.app'],
   ]);
+});
+
+test('post-quit macOS helper records a relaunch failure instead of claiming success', async () => {
+  const events = [];
+  await assert.rejects(
+    runMacUpdateHelper(
+      {
+        installerPath: '/tmp/Hyperion.dmg',
+        currentApp: '/Applications/Hyperion.app',
+        userDataPath: '/tmp/hyperion-user-data',
+        version: '2026.12.11.1605',
+        asset: { size: 3, digest: `sha256:${'a'.repeat(64)}` },
+        parentPid: 1234,
+      },
+      {
+        waitForExit: async () => {},
+        verifyInstaller: async () => {},
+        apply: async () => ({}),
+        relaunch: async () => {
+          throw new Error('open failed');
+        },
+        writeResult: (_path, result) => events.push(result),
+      },
+    ),
+    /open failed/,
+  );
+  assert.deepEqual(events, [
+    {
+      state: 'launching',
+      version: '2026.12.11.1605',
+      cleanupWarning: undefined,
+    },
+    {
+      state: 'failed',
+      phase: 'relaunch',
+      version: '2026.12.11.1605',
+      installerPath: '/tmp/Hyperion.dmg',
+      detail: 'open failed',
+    },
+  ]);
+});
+
+test('backup cleanup failure keeps the strictly verified new app and does not block a later update', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hyperion-apply-backup-cleanup-'));
+  const mount = join(root, 'mount');
+  const current = join(root, 'Hyperion.app');
+  const incoming = join(mount, 'Hyperion.app');
+  const dmg = join(root, 'Hyperion.dmg');
+  mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+  mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'old');
+  writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'new');
+  writeFileSync(dmg, 'dmg');
+  let failFirstCleanup = true;
+  const execFile = async (command, args) => {
+    if (command === 'hdiutil' || command === 'codesign') return {};
+    if (command === 'ditto') {
+      mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
+      writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+      return {};
+    }
+    throw new Error(`unexpected ${command}`);
+  };
+  const remove = async (path, options) => {
+    if (path.includes('.updating-backup-') && failFirstCleanup) {
+      failFirstCleanup = false;
+      throw new Error('backup busy');
+    }
+    const { rm } = await import('node:fs/promises');
+    return rm(path, options);
+  };
+  try {
+    const first = await applyMacDmg(dmg, {
+      executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+      mountPoint: mount,
+      execFile,
+      remove,
+    });
+    assert.match(first.cleanupWarning, /backup busy/);
+    assert.equal(
+      readFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'utf8'),
+      'new',
+    );
+    mkdirSync(join(incoming, 'Contents', 'MacOS'), { recursive: true });
+    writeFileSync(join(incoming, 'Contents', 'MacOS', 'Hyperion'), 'newer');
+    const second = await applyMacDmg(dmg, {
+      executablePath: join(current, 'Contents', 'MacOS', 'Hyperion'),
+      mountPoint: mount,
+      execFile,
+      remove,
+    });
+    assert.equal(second.cleanupWarning, undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('post-quit macOS helper keeps the restored app and records a replacement failure', async () => {

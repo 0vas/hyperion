@@ -42,14 +42,21 @@ export function consumeMacUpdateResult(userDataPath) {
   try {
     const value = JSON.parse(readFileSync(path, 'utf8'));
     if (
-      value?.state === 'installed' &&
+      value?.state === 'launching' &&
       typeof value.version === 'string' &&
       value.version.length <= 80
     )
-      return { state: 'installed', version: value.version };
+      return {
+        state: 'launching',
+        version: value.version,
+        cleanupWarning:
+          typeof value.cleanupWarning === 'string'
+            ? value.cleanupWarning.slice(0, 1200)
+            : undefined,
+      };
     if (
       value?.state === 'failed' &&
-      ['verification', 'replacement'].includes(value.phase) &&
+      ['verification', 'replacement', 'relaunch'].includes(value.phase) &&
       typeof value.version === 'string' &&
       typeof value.installerPath === 'string' &&
       typeof value.detail === 'string'
@@ -67,4 +74,25 @@ export function consumeMacUpdateResult(userDataPath) {
     rmSync(path, { force: true });
   }
   return undefined;
+}
+
+/**
+ * A helper can prove that a copied bundle is signed, but only the new Electron
+ * process can attest to the version that actually launched. Keep this pure so
+ * startup never refreshes connections or claims success from release metadata.
+ */
+export function confirmMacUpdateResult(result, runtimeVersion) {
+  if (result?.state !== 'launching') return result;
+  if (runtimeVersion === result.version)
+    return {
+      state: 'installed',
+      version: runtimeVersion,
+      cleanupWarning: result.cleanupWarning,
+    };
+  return {
+    state: 'failed',
+    phase: 'version',
+    version: result.version,
+    detail: `La app relanzada informó la versión ${String(runtimeVersion || 'desconocida').slice(0, 80)}, no la versión esperada ${result.version}.`,
+  };
 }

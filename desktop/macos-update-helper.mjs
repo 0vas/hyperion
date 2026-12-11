@@ -77,10 +77,16 @@ export async function runMacUpdateHelper(
       error.updatePhase = 'verification';
       throw error;
     }
-    await apply(installerPath, {
+    const applied = await apply(installerPath, {
       executablePath: join(currentApp, 'Contents', 'MacOS', 'Hyperion'),
     });
-    writeResult(userDataPath, { state: 'installed', version });
+    // This is deliberately not "installed": only the new process can attest
+    // to its actual app.getVersion() after it launches.
+    writeResult(userDataPath, {
+      state: 'launching',
+      version,
+      cleanupWarning: applied?.cleanupWarning,
+    });
   } catch (error) {
     const phase =
       error?.updatePhase === 'verification' ? 'verification' : 'replacement';
@@ -96,8 +102,20 @@ export async function runMacUpdateHelper(
     await relaunch(currentApp).catch(() => {});
     throw error;
   }
-  // Only a fully copied and re-verified bundle reaches this relaunch.
-  await relaunch(currentApp);
+  // Only a fully copied and re-verified bundle reaches this relaunch. A failed
+  // open must replace the provisional state with an honest recovery result.
+  try {
+    await relaunch(currentApp);
+  } catch (error) {
+    writeResult(userDataPath, {
+      state: 'failed',
+      phase: 'relaunch',
+      version,
+      installerPath,
+      detail: String(error?.message || error).slice(0, 1200),
+    });
+    throw error;
+  }
 }
 
 async function main() {

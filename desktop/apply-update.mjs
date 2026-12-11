@@ -117,6 +117,7 @@ export async function applyMacDmg(
     execFile = defaultExecFile,
     mountPoint = join(tmpdir(), `hyperion-update-${randomUUID()}`),
     ensureWritable = assertWritableParent,
+    remove = rm,
   } = {},
 ) {
   if (!installerPath.endsWith('.dmg'))
@@ -133,7 +134,9 @@ export async function applyMacDmg(
   }
   await mkdir(mountPoint, { recursive: true, mode: 0o700 });
   let attached = false;
-  const backup = `${currentApp}.updating-backup`;
+  // Never reuse a stale backup name. A cleanup failure after a verified copy
+  // must not make the next update impossible or turn success into rollback.
+  const backup = `${currentApp}.updating-backup-${randomUUID()}`;
   let renamed = false;
   try {
     let incoming;
@@ -181,7 +184,9 @@ export async function applyMacDmg(
     } catch (error) {
       // A failed copy can leave a partial destination; remove it before
       // restoring the known-good bundle rather than masking the original error.
-      await rm(currentApp, { recursive: true, force: true }).catch(() => {});
+      await remove(currentApp, { recursive: true, force: true }).catch(
+        () => {},
+      );
       try {
         await rename(backup, currentApp);
         renamed = false;
@@ -195,8 +200,21 @@ export async function applyMacDmg(
         error,
       );
     }
-    await rm(backup, { recursive: true, force: true });
     renamed = false;
+    let cleanupWarning;
+    try {
+      await remove(backup, { recursive: true, force: true });
+    } catch (error) {
+      // The new bundle has already passed strict verification. Preserve it and
+      // leave an isolated backup for safe later reconciliation instead of
+      // falsely saying the old app was restored.
+      cleanupWarning =
+        `No se pudo eliminar la copia de respaldo de la actualización: ${String(error?.message || error)}`.slice(
+          0,
+          1200,
+        );
+    }
+    return { cleanupWarning };
   } finally {
     if (renamed && !(await exists(currentApp)) && (await exists(backup))) {
       try {
