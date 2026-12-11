@@ -240,8 +240,7 @@ const c = computed(() => copy[props.locale]);
             <span class="ls-map-orbit" aria-hidden="true"></span>
             <h3><DocIcon name="flow" />{{ c.map }}</h3>
             <div class="ls-goal">
-              <strong>{{ c.goal }}</strong
-              ><span>{{ c.brief }}</span>
+              <strong>{{ c.goal }}</strong><span>{{ c.brief }}</span>
             </div>
             <ol class="ls-work-map">
               <li
@@ -256,8 +255,7 @@ const c = computed(() => copy[props.locale]);
                     "
                 /></span>
                 <div>
-                  <strong>{{ step }}</strong
-                  ><span>{{ c.states[index] }}</span>
+                  <strong>{{ step }}</strong><span>{{ c.states[index] }}</span>
                 </div>
               </li>
             </ol>
@@ -280,8 +278,7 @@ const c = computed(() => copy[props.locale]);
             <h3>{{ c.you }}</h3>
             <p>{{ c.personRole }}</p>
             <div class="ls-connector">
-              <span>{{ c.ask }}</span
-              ><DocIcon name="arrow" />
+              <span>{{ c.ask }}</span><DocIcon name="arrow" />
             </div>
           </li>
           <li>
@@ -289,8 +286,7 @@ const c = computed(() => copy[props.locale]);
             <h3>Chat + {{ c.agent.toLowerCase() }}</h3>
             <p>{{ c.agentRole }}</p>
             <div class="ls-connector">
-              <span>{{ c.report }}</span
-              ><DocIcon name="data" />
+              <span>{{ c.report }}</span><DocIcon name="data" />
             </div>
           </li>
           <li>

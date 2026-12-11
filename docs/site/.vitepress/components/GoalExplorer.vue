@@ -539,8 +539,7 @@ function edgeClass(si: number): string {
             en
               ? 'Sample data. Does not run tools or connect to an agent.'
               : 'Datos de ejemplo. No ejecuta herramientas ni conecta con un agente.'
-          }}</small
-          ><button v-if="choice !== null" @click="choice = null">
+          }}</small><button v-if="choice !== null" @click="choice = null">
             <DocIcon name="reset" />{{
               en ? 'Reset example' : 'Reiniciar ejemplo'
             }}

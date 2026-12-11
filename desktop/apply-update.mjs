@@ -1,4 +1,3 @@
-import { spawn as defaultSpawn } from 'node:child_process';
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
@@ -185,19 +184,27 @@ async function exists(path) {
 /** Spawn a verified NSIS installer silently for update; caller quits Electron. */
 export async function applyWindowsInstaller(
   installerPath,
-  { spawn = defaultSpawn } = {},
+  { execFile = execFileCallback } = {},
 ) {
   const name = basename(installerPath.replaceAll('\\', '/'));
   if (!/^Hyperion-[\da-zA-Z.-]+-win-x64\.exe$/i.test(name))
     throw new Error(
       'Solo se ejecuta un instalador Hyperion verificado. No se inició ningún proceso.',
     );
-  const child = spawn(installerPath, ['/S', '--updated'], {
-    detached: true,
-    stdio: 'ignore',
-    shell: false,
-    windowsHide: true,
-  });
+  // execFile keeps the filename and arguments separate from a command shell.
+  // The path has already been accepted only after digest verification upstream
+  // and the narrow Hyperion installer-name check above.
+  const child = execFile(
+    installerPath,
+    ['/S', '--updated'],
+    {
+      detached: true,
+      stdio: 'ignore',
+      shell: false,
+      windowsHide: true,
+    },
+    () => {},
+  );
   child.unref();
 }
 

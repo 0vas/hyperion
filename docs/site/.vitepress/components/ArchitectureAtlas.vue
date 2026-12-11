@@ -116,8 +116,7 @@ const detail = computed(() => steps.value[selected.value]);
     :aria-label="en ? 'From request to result' : 'De la petición al resultado'"
   >
     <div class="atlas-caption">
-      <span>{{ en ? 'FOLLOW THE IDEA' : 'SIGUE LA IDEA' }}</span
-      ><small>{{
+      <span>{{ en ? 'FOLLOW THE IDEA' : 'SIGUE LA IDEA' }}</span><small>{{
         en
           ? 'Select a node · illustrative example'
           : 'Selecciona un nodo · ejemplo ilustrativo'
@@ -193,8 +192,9 @@ const detail = computed(() => steps.value[selected.value]);
   >
     <div class="atlas-local">
       <div class="atlas-caption">
-        <span>{{ en ? 'YOUR MACHINE' : 'TU EQUIPO' }}</span
-        ><small>{{ en ? 'Local runtime' : 'Runtime local' }}</small>
+        <span>{{ en ? 'YOUR MACHINE' : 'TU EQUIPO' }}</span><small>{{
+          en ? 'Local runtime' : 'Runtime local'
+        }}</small>
       </div>
       <div class="atlas-hosts">
         <div class="atlas-host">

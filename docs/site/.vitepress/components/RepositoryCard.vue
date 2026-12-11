@@ -32,10 +32,12 @@ const { lang } = useData();
     <div class="repository-links">
       <a href="https://github.com/0vas/hyperion/issues">{{
         lang === 'es' ? 'Ver incidencias' : 'Browse issues'
-      }}</a
-      ><a href="https://github.com/0vas/hyperion/blob/main/CONTRIBUTING.md">{{
-        lang === 'es' ? 'Normas de contribución' : 'Contribution rules'
-      }}</a>
+      }}</a><a
+        href="https://github.com/0vas/hyperion/blob/main/CONTRIBUTING.md"
+        >{{
+          lang === 'es' ? 'Normas de contribución' : 'Contribution rules'
+        }}</a
+      >
     </div>
   </section>
 </template>

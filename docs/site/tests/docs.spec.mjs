@@ -1110,8 +1110,10 @@ test('video failure keeps the poster, navigation and download actions usable', a
     route.abort(),
   );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const failure = page.waitForEvent('requestfailed', (request) =>
-    request.url().includes('cloudfront.net'),
+  const failure = page.waitForEvent(
+    'requestfailed',
+    (request) =>
+      new URL(request.url()).hostname === 'd8j0ntlcm91z4.cloudfront.net',
   );
   await page.goto('/hyperion/');
   await failure;
@@ -1177,7 +1179,10 @@ test('repository is discoverable with Shields badges and SVG actions in both lan
     const badges = page.locator('.project-badges img');
     await expect(badges).toHaveCount(3);
     for (const badge of await badges.all())
-      await expect(badge).toHaveAttribute('src', /^https:\/\/img.shields.io\//);
+      await expect(badge).toHaveAttribute(
+        'src',
+        /^https:\/\/img\.shields\.io\//,
+      );
     await expect(page.locator('.landscape-primary svg')).toHaveCount(2);
     await page.goto(`/hyperion/${en ? 'en/' : ''}contribuir.html`);
     const repo = page.getByRole('link', {

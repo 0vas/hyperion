@@ -349,25 +349,29 @@ test('applyMacDmg refuses unwritable destination and never leaves a half-replace
   }
 });
 
-test('applyWindowsInstaller spawns only the verified path with silent update flags', async () => {
-  const spawned = [];
+test('applyWindowsInstaller invokes only the verified path through execFile with silent update flags', async () => {
+  const invoked = [];
   const installer =
     'C:\\Users\\me\\updates\\Hyperion-2026.10.15.1916-win-x64.exe';
   await applyWindowsInstaller(installer, {
-    spawn: (command, args, options) => {
-      spawned.push({ command, args, options });
+    execFile: (file, args, options, callback) => {
+      invoked.push({ file, args, options });
+      callback(null, '', '');
       return { unref() {} };
     },
+    spawn: () => {
+      throw new Error('must not use spawn for an installer path');
+    },
   });
-  assert.equal(spawned.length, 1);
-  assert.equal(spawned[0].command, installer);
-  assert.deepEqual(spawned[0].args, ['/S', '--updated']);
-  assert.equal(spawned[0].options.detached, true);
-  assert.equal(spawned[0].options.shell, false);
+  assert.equal(invoked.length, 1);
+  assert.equal(invoked[0].file, installer);
+  assert.deepEqual(invoked[0].args, ['/S', '--updated']);
+  assert.equal(invoked[0].options.detached, true);
+  assert.equal(invoked[0].options.shell, false);
   await assert.rejects(
     applyWindowsInstaller('C:\\Temp\\evil.exe', {
-      spawn: () => {
-        throw new Error('should not spawn');
+      execFile: () => {
+        throw new Error('should not execute');
       },
     }),
     /instalador|installer|Hyperion/i,
