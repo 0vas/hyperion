@@ -81,8 +81,14 @@ export function TaskNavigation({
   const tasks = run.steps.filter((s) =>
     ['agent', 'manual', 'approval'].includes(s.kind),
   );
+  // Follow mode represents the canonical attention target, even while the
+  // viewport is still settling after a pause or resume. A prior manual focus
+  // must not leave the task picker describing a completed task as current.
   const selected =
-    tasks.find((s) => s.id === focused) || current || tasks.at(-1);
+    (following ? current : undefined) ||
+    tasks.find((s) => s.id === focused) ||
+    current ||
+    tasks.at(-1);
   const lastFollow = useRef('');
   const lastRequest = useRef(-1);
   const focus = useCallback(
