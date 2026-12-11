@@ -9,7 +9,7 @@ import {
   rm,
   stat,
 } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, win32 as windowsPath } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 
@@ -186,7 +186,22 @@ export async function applyWindowsInstaller(
   installerPath,
   { execFile = execFileCallback } = {},
 ) {
-  const name = basename(installerPath.replaceAll('\\', '/'));
+  // This is deliberately a full-path allowlist, not just a basename check.
+  // The updater downloads only into Electron's local user-data area, but it
+  // still receives a string after an untrusted network transfer. `execFile`
+  // does not invoke a shell; the allowlist also keeps command metacharacters,
+  // path traversal and alternate Windows syntaxes out of the executable slot.
+  const normalizedPath = windowsPath.normalize(String(installerPath));
+  if (
+    !/^[A-Za-z]:\\[\p{L}\p{N}\p{M}\p{Pc}\p{Zs}_.\\-]+\.exe$/u.test(
+      normalizedPath,
+    ) ||
+    /(?:^|\\)\.\.?(?:\\|$)/.test(normalizedPath)
+  )
+    throw new Error(
+      'La ruta del instalador Hyperion no es segura. No se inició ningún proceso.',
+    );
+  const name = windowsPath.basename(normalizedPath);
   if (!/^Hyperion-[\da-zA-Z.-]+-win-x64\.exe$/i.test(name))
     throw new Error(
       'Solo se ejecuta un instalador Hyperion verificado. No se inició ningún proceso.',
@@ -195,7 +210,7 @@ export async function applyWindowsInstaller(
   // The path has already been accepted only after digest verification upstream
   // and the narrow Hyperion installer-name check above.
   const child = execFile(
-    installerPath,
+    normalizedPath,
     ['/S', '--updated'],
     {
       detached: true,

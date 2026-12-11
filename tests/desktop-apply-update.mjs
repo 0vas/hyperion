@@ -369,6 +369,15 @@ test('applyWindowsInstaller invokes only the verified path through execFile with
   assert.equal(invoked[0].options.detached, true);
   assert.equal(invoked[0].options.shell, false);
   await assert.rejects(
+    applyWindowsInstaller(
+      'C:\\Users\\me & calc\\updates\\Hyperion-2026.10.15.1916-win-x64.exe',
+      {
+        execFile: () => ({ unref() {} }),
+      },
+    ),
+    /ruta|path|instalador|installer/i,
+  );
+  await assert.rejects(
     applyWindowsInstaller('C:\\Temp\\evil.exe', {
       execFile: () => {
         throw new Error('should not execute');
