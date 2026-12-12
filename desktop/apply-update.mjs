@@ -85,7 +85,7 @@ async function verifyMacAppSignature(appPath, execFile) {
   } catch (error) {
     if (error?.code === 'ETIMEDOUT')
       throw updateError(
-        'La verificación estricta de firma de Hyperion.app agotó el límite de quince minutos. La actualización se canceló y no se reemplazó la instalación actual.',
+        'La verificación estricta de firma de Hyperion.app agotó el límite de quince minutos.',
         'verification',
         error,
       );
@@ -97,7 +97,7 @@ async function verifyMacAppSignature(appPath, execFile) {
       .replace(/\s+/g, ' ')
       .slice(0, 1200);
     throw updateError(
-      `La verificación estricta de firma de Hyperion.app falló${status}. La actualización se canceló y no se reemplazó la instalación actual.${diagnostic ? ` Diagnóstico de codesign: ${diagnostic}` : ''}`,
+      `La verificación estricta de firma de Hyperion.app falló${status}.${diagnostic ? ` Diagnóstico de codesign: ${diagnostic}` : ''}`,
       'verification',
       error,
     );
@@ -108,7 +108,7 @@ async function verifyMacAppSignature(appPath, execFile) {
  * Mount a verified DMG read-only, codesign-check Hyperion.app, then replace
  * and re-verify this process's bundle. Does not relaunch: the caller must quit first so
  * requestSingleInstanceLock is released, then start the new binary (e.g.
- * app.relaunch()). Restores the previous bundle if replacement fails. Never
+ * app.relaunch()). Attempts restoration and reports incomplete recovery. Never
  * kills foreign processes.
  */
 export async function applyMacDmg(
@@ -119,6 +119,7 @@ export async function applyMacDmg(
     mountPoint = join(tmpdir(), `hyperion-update-${randomUUID()}`),
     ensureWritable = assertWritableParent,
     remove = rm,
+    move = rename,
   } = {},
 ) {
   if (!installerPath.endsWith('.dmg'))
@@ -128,10 +129,12 @@ export async function applyMacDmg(
   try {
     await ensureWritable(parent);
   } catch {
-    throw updateError(
+    const error = updateError(
       'No hay permiso de escritura para reemplazar Hyperion.app. No se modificó la instalación.',
       'replacement',
     );
+    error.recoveryState = 'unchanged';
+    throw error;
   }
   await mkdir(mountPoint, { recursive: true, mode: 0o700 });
   let attached = false;
@@ -139,7 +142,7 @@ export async function applyMacDmg(
   // must not make the next update impossible or turn success into rollback.
   const backup = `${currentApp}.updating-backup-${randomUUID()}`;
   let stagingDirectory;
-  let renamed = false;
+  let previousMoved = false;
   try {
     let incoming;
     try {
@@ -184,7 +187,7 @@ export async function applyMacDmg(
       );
     }
     try {
-      await rename(currentApp, backup);
+      await move(currentApp, backup);
     } catch (error) {
       throw updateError(
         `macOS no permitió preparar el reemplazo de Hyperion.app. La instalación actual se conserva. ${String(error?.message || error)}`,
@@ -192,30 +195,31 @@ export async function applyMacDmg(
         error,
       );
     }
-    renamed = true;
+    previousMoved = true;
     try {
-      await rename(stagedApp, currentApp);
+      await move(stagedApp, currentApp);
       await verifyMacAppSignature(currentApp, execFile);
     } catch (error) {
       // A failed commit or final verification must restore the previous bundle;
-      // remove the rejected destination before moving the backup into place.
-      await remove(currentApp, { recursive: true, force: true }).catch(
-        () => {},
-      );
+      // never open the destination unless moving the backup back succeeded.
+      let restoreError;
       try {
-        await rename(backup, currentApp);
-        renamed = false;
-      } catch {
-        // The finally block makes one best-effort restore attempt as well.
+        await remove(currentApp, { recursive: true, force: true });
+        await move(backup, currentApp);
+      } catch (failure) {
+        restoreError = failure;
       }
-      if (error?.updatePhase) throw error;
-      throw updateError(
-        `macOS no pudo reemplazar Hyperion.app. La instalación anterior se restauró. ${String(error?.message || error)}`,
-        'replacement',
+      const failure = updateError(
+        restoreError
+          ? `No se confirmó la restauración de Hyperion.app. Respaldo conservado en: ${backup}. ${String(error?.message || error)} Restauración: ${String(restoreError?.message || restoreError)}`
+          : `La instalación anterior se restauró. ${String(error?.message || error)}`,
+        restoreError ? 'recovery' : error?.updatePhase || 'replacement',
         error,
       );
+      failure.recoveryState = restoreError ? 'incomplete' : 'restored';
+      failure.backupPath = backup;
+      throw failure;
     }
-    renamed = false;
     let cleanupWarning;
     try {
       await remove(backup, { recursive: true, force: true });
@@ -230,14 +234,12 @@ export async function applyMacDmg(
         );
     }
     return { cleanupWarning };
+  } catch (error) {
+    // Errors before the first successful move cannot have replaced the app.
+    // After that point only the explicit rollback result establishes safety.
+    if (!previousMoved) error.recoveryState = 'unchanged';
+    throw error;
   } finally {
-    if (renamed && !(await exists(currentApp)) && (await exists(backup))) {
-      try {
-        await rename(backup, currentApp);
-      } catch {
-        /* Best-effort restore; the thrown error above remains the cause. */
-      }
-    }
     if (attached) {
       try {
         await execFile('hdiutil', ['detach', mountPoint, '-force'], {
@@ -385,15 +387,6 @@ export async function scheduleMacDmgUpdate(
   }
   child.unref();
   return { scheduled: true, currentApp };
-}
-
-async function exists(path) {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Spawn a verified NSIS installer silently for update; caller quits Electron. */

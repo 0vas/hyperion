@@ -26,6 +26,7 @@ import {
 import { createUpdateController } from './update-dialog.mjs';
 import { scheduleStartupUpdateCheck } from './startup-update-check.mjs';
 import { reconcilePostUpdateStartup } from './post-update-startup.mjs';
+import { macUpdateFailureNotice } from './macos-update-status.mjs';
 import { refreshSameInstallConflicts } from '../dist/adapters/post-update-connections.js';
 import { recoverStartup } from './startup.mjs';
 import {
@@ -529,29 +530,12 @@ if (!app.requestSingleInstanceLock()) {
           buttons: [t('Listo')],
         });
       } else if (macUpdate?.state === 'failed') {
-        const replacementFailed = macUpdate.phase === 'replacement';
-        const relaunchFailed = macUpdate.phase === 'relaunch';
+        const replacementFailed =
+          macUpdate.phase === 'replacement' &&
+          ['unchanged', 'restored'].includes(macUpdate.recoveryState);
         const recovery = await dialog.showMessageBox(window, {
           type: 'error',
-          message: replacementFailed
-            ? t('macOS no pudo reemplazar Hyperion')
-            : t('No se pudo verificar la actualización'),
-          detail: relaunchFailed
-            ? `La app actualizada se copió y verificó, pero macOS no pudo relanzarla. No se confirmó la versión instalada. ${macUpdate.detail}`
-            : replacementFailed
-              ? t(
-                  'La actualización se verificó, pero macOS no permitió reemplazar la app. La instalación actual se conserva. Muestra el instalador oficial para revisar la recuperación; no se confirmó ninguna copia manual. {0}',
-                  { 0: macUpdate.detail },
-                )
-              : macUpdate.phase === 'version'
-                ? t(
-                    'La app relanzada no confirmó la versión esperada. La instalación actual se conserva. {0}',
-                    { 0: macUpdate.detail },
-                  )
-                : t(
-                    'La firma del paquete no pudo confirmarse después del reinicio. La instalación actual se conserva. {0}',
-                    { 0: macUpdate.detail },
-                  ),
+          ...macUpdateFailureNotice(macUpdate, t),
           buttons: replacementFailed
             ? [t('Mostrar instalador'), t('Listo')]
             : [t('Listo')],

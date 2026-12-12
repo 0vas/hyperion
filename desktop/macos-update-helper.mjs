@@ -47,7 +47,7 @@ export async function relaunchMacApp(appPath, run = execFile) {
  * Runs outside the Electron UI process. The original app has already quit, so
  * macOS can replace a normal /Applications bundle without copying over a live
  * executable. applyMacDmg still verifies the mounted and copied bundles and
- * restores the prior app on any failure.
+ * attempts restoration on replacement failure and reports incomplete recovery.
  */
 export async function runMacUpdateHelper(
   config,
@@ -69,6 +69,7 @@ export async function runMacUpdateHelper(
     !asset
   )
     throw new Error('La solicitud de actualización de macOS no es válida.');
+  let applying = false;
   try {
     await waitForExit(parentPid);
     try {
@@ -77,6 +78,7 @@ export async function runMacUpdateHelper(
       error.updatePhase = 'verification';
       throw error;
     }
+    applying = true;
     const applied = await apply(installerPath, {
       executablePath: join(currentApp, 'Contents', 'MacOS', 'Hyperion'),
     });
@@ -88,18 +90,28 @@ export async function runMacUpdateHelper(
       cleanupWarning: applied?.cleanupWarning,
     });
   } catch (error) {
+    const recoveryState = !applying
+      ? 'unchanged'
+      : error?.recoveryState || 'incomplete';
     const phase =
-      error?.updatePhase === 'verification' ? 'verification' : 'replacement';
+      recoveryState === 'incomplete'
+        ? 'recovery'
+        : error?.updatePhase === 'verification'
+          ? 'verification'
+          : 'replacement';
     writeResult(userDataPath, {
       state: 'failed',
       phase,
       version,
       installerPath,
+      recoveryState,
+      backupPath: error?.backupPath,
       detail: String(error?.message || error).slice(0, 1200),
     });
-    // applyMacDmg restores the original bundle before returning an error. Open
-    // it so the user gets an honest recovery notice rather than a silent quit.
-    await relaunch(currentApp).catch(() => {});
+    // Missing/unknown rollback evidence must fail closed: do not open either
+    // the rejected destination or a backup based only on its existence.
+    if (recoveryState === 'unchanged' || recoveryState === 'restored')
+      await relaunch(currentApp).catch(() => {});
     throw error;
   }
   // Only a fully copied and re-verified bundle reaches this relaunch. A failed

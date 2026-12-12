@@ -19,9 +19,134 @@ import {
   applyWindowsInstaller,
 } from '../desktop/apply-update.mjs';
 import { runMacUpdateHelper } from '../desktop/macos-update-helper.mjs';
+import { rename, rm } from 'node:fs/promises';
 import dmgVerifier from '../desktop/verify-macos-dmg.cjs';
 
 const { verifyMacDmg } = dmgVerifier;
+
+test('failed verification or commit records confirmed restoration vs incomplete recovery and never opens a rejected bundle', async () => {
+  for (const failure of ['remove', 'commit', 'rollback']) {
+    const root = mkdtempSync(join(tmpdir(), 'hyperion-recovery-'));
+    const current = join(root, 'Hyperion.app');
+    const mount = join(root, 'mount');
+    const binary = 'Contents/MacOS/Hyperion';
+    for (const [app, value] of [
+      [current, 'old'],
+      [join(mount, 'Hyperion.app'), 'new'],
+    ]) {
+      mkdirSync(join(app, 'Contents/MacOS'), { recursive: true });
+      writeFileSync(join(app, binary), value);
+    }
+    const events = [];
+    let backup;
+    try {
+      await assert.rejects(
+        runMacUpdateHelper(
+          {
+            installerPath: join(root, 'Hyperion.dmg'),
+            currentApp: current,
+            userDataPath: root,
+            version: '2026.12.12.0005',
+            asset: {},
+            parentPid: 1234,
+          },
+          {
+            waitForExit: async () => {},
+            verifyInstaller: async () => {},
+            apply: (path, options) =>
+              applyMacDmg(path, {
+                ...options,
+                mountPoint: mount,
+                move: async (from, to) => {
+                  if (from === current) backup = to;
+                  if (
+                    from.includes('.hyperion-update-') &&
+                    failure === 'commit'
+                  )
+                    throw new Error('commit rename denied');
+                  if (from === backup && failure === 'rollback')
+                    throw new Error('rollback rename denied');
+                  return rename(from, to);
+                },
+                remove: async (path, options) => {
+                  if (path === current && failure === 'remove')
+                    throw Object.assign(new Error('remove EACCES'), {
+                      code: 'EACCES',
+                    });
+                  return rm(path, options);
+                },
+                execFile: async (command, args) => {
+                  if (command === 'ditto')
+                    cpSync(args[0], args[1], { recursive: true });
+                  if (command === 'codesign' && args.at(-1) === current)
+                    throw new Error('final codesign rejected');
+                  return {};
+                },
+              }),
+            relaunch: async (path) => events.push(['open', path]),
+            writeResult: (_path, result) => events.push(['result', result]),
+          },
+        ),
+      );
+      const result = events[0][1];
+      assert.equal(
+        result.recoveryState,
+        failure === 'commit' ? 'restored' : 'incomplete',
+      );
+      assert.equal(result.backupPath, backup);
+      assert.doesNotMatch(
+        result.detail,
+        /no se reemplazó la instalación actual/,
+      );
+      if (failure === 'commit') {
+        assert.equal(readFileSync(join(current, binary), 'utf8'), 'old');
+        assert.deepEqual(events[1], ['open', current]);
+      } else {
+        assert.equal(result.phase, 'recovery');
+        assert.equal(events.length, 1, 'no open on an unconfirmed recovery');
+        assert.equal(readFileSync(join(backup, binary), 'utf8'), 'old');
+        assert.match(result.detail, /remove EACCES|rollback rename denied/);
+        assert.equal(existsSync(current), failure === 'remove');
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('an apply error without recovery evidence never relaunches a presumed safe app', async () => {
+  let result;
+  let opened = false;
+  await assert.rejects(
+    runMacUpdateHelper(
+      {
+        installerPath: '/tmp/Hyperion.dmg',
+        currentApp: '/Applications/Hyperion.app',
+        userDataPath: '/tmp/hyperion',
+        version: '2026.12.12.0005',
+        asset: {},
+        parentPid: 1234,
+      },
+      {
+        waitForExit: async () => {},
+        verifyInstaller: async () => {},
+        apply: async () => {
+          throw new Error('unknown apply outcome');
+        },
+        writeResult: (_path, value) => {
+          result = value;
+        },
+        relaunch: async () => {
+          opened = true;
+        },
+      },
+    ),
+    /unknown apply outcome/,
+  );
+  assert.equal(opened, false);
+  assert.equal(result.recoveryState, 'incomplete');
+  assert.equal(result.phase, 'recovery');
+});
 
 test('the installed path stays complete while ditto copies and verifies staging', async () => {
   for (const failure of [undefined, 'copy', 'staging-signature']) {
@@ -610,6 +735,8 @@ test('post-quit macOS helper keeps the restored app and records a replacement fa
         apply: async () => {
           const error = new Error('Operation not permitted');
           error.updatePhase = 'replacement';
+          error.recoveryState = 'restored';
+          error.backupPath = '/Applications/Hyperion.app.updating-backup-test';
           throw error;
         },
         relaunch: async (appPath) => events.push(['relaunch', appPath]),
@@ -627,6 +754,8 @@ test('post-quit macOS helper keeps the restored app and records a replacement fa
         version: '2026.12.11.1605',
         installerPath: '/tmp/Hyperion.dmg',
         detail: 'Operation not permitted',
+        recoveryState: 'restored',
+        backupPath: '/Applications/Hyperion.app.updating-backup-test',
       },
     ],
     ['relaunch', '/Applications/Hyperion.app'],
