@@ -1,9 +1,15 @@
 # Candidate A: macOS recovery validation
 
 Status: **preparation only, not release acceptance**. Candidate A is Beta
-`2026.12.12.0108` UTC. Its exact build commit, Actions run, artifact ID, size,
+`2026.12.12.0122` UTC. Its exact build commit, Actions run, artifact ID, size,
 SHA-256 and signing evidence must accompany the handoff. No public release,
 published download links or update-feed changes are authorized by this plan.
+
+This preparation supersedes A `2026.12.12.0108`: its macOS job passed but the
+Windows job failed a test assertion that assumed POSIX path separators. The
+test now checks the staging parent with the platform's path API; no updater
+behavior changed. Retain that failed run and its artifacts as superseded
+evidence, not as an accepted candidate. This is still A, not validation target B.
 
 ## Included source
 

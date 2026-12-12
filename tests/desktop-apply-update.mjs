@@ -10,7 +10,7 @@ import {
   existsSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   MAC_APP_SIGNATURE_TIMEOUT_MS,
   resolveAppBundle,
@@ -171,7 +171,11 @@ test('the installed path stays complete while ditto copies and verifies staging'
             assert.equal(readFileSync(join(current, binary), 'utf8'), 'old');
             assert.notEqual(args[1], current);
             staging = args[1];
-            assert.ok(staging.startsWith(`${root}/`), 'same-volume staging');
+            assert.equal(
+              dirname(dirname(staging)),
+              root,
+              'same-volume staging',
+            );
             cpSync(args[0], staging, { recursive: true });
             if (failure === 'copy') throw new Error('synthetic copy failure');
             return {};
