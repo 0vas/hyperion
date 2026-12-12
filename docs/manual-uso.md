@@ -18,6 +18,8 @@ En Desktop, **Ver → Recargar** (⌘R) vuelve a montar el canvas contra el serv
 
 ## Conexiones e integraciones
 
+En las fuentes de desarrollo, cuando aparece **Tu turno** en la esquina inferior del canvas, el botón **Chat** queda por encima y el panel abierto reserva espacio para ambos controles. Siguen disponibles para clic y teclado, también en ventanas estrechas. Este ajuste visual no está incluido en la Beta `2026.12.12.0005`: requiere un nuevo instalador; no modifica ni acredita el actualizador de macOS.
+
 La cabecera muestra el **servicio local** Hyperion y un único **Menú** (sin iconos sueltos de Ajustes/Guía/Ayuda). «Conectado» solo dice que el proceso local responde; no afirma que un chat tenga las herramientas cargadas.
 
 La vista **Conexiones** muestra el catálogo compatible (Codex, Cursor, Claude Desktop, Claude Code, Antigravity), el resultado disponible de su configuración local y la CalVer sin buscarla en Ajustes. Hyperion no sobrescribe una entrada distinta: el conflicto se muestra para que la resuelvas en el cliente (con **Reemplazar…** confirmado si eliges sobrescribir). Tras **Actualizar y reiniciar** en Desktop, Hyperion refresca automáticamente solo las entradas Hyperion de _esta_ instalación que chocan porque el update cambió rutas o argumentos (con respaldo del archivo); las entradas ajenas o desconocidas siguen en conflicto y requieren el Resolver. Un arranque normal sin update no reemplaza nada. Tras configurar, reinicia esa aplicación y abre un chat nuevo.

@@ -2057,72 +2057,104 @@ test('Desktop chat opens beside the canvas and preserves its draft on Escape', a
   }
 });
 
-test('Desktop chat and the human-turn action do not overlap', async ({
-  browser,
-  request,
-}) => {
-  const run = await createDecisionRun(
-    request,
-    'Keep both floating actions reachable',
-  );
-  const context = await browser.newContext({
-    userAgent: 'Hyperion synthetic Electron/44.0',
-    viewport: { width: 1280, height: 800 },
-  });
-  const page = await context.newPage();
-  try {
-    await mockConnectionHome(page);
-    await setAppearance(page, 'light', 'es');
-    await installContextBridge(page);
-    await page.goto(`/?run=${run.id}`);
-
-    const chat = page.getByTestId('chat-bubble');
-    const action = page.locator('.canvas-next.human');
-    await expect(chat).toBeVisible();
-    await expect(action).toContainText('Tu turno · 1 paso');
-
-    for (const width of [1280, 760, 390]) {
-      await page.setViewportSize({ width, height: 800 });
-      const layout = await page.evaluate(() => {
-        const chat = document.querySelector('[data-testid="chat-bubble"]')!;
-        const action = document.querySelector('.canvas-next.human')!;
-        const chatBox = chat.getBoundingClientRect();
-        const actionBox = action.getBoundingClientRect();
-        const overlap =
-          Math.min(chatBox.right, actionBox.right) -
-            Math.max(chatBox.left, actionBox.left) >
-            1 &&
-          Math.min(chatBox.bottom, actionBox.bottom) -
-            Math.max(chatBox.top, actionBox.top) >
-            1;
-        const reachable = (node: Element, box: DOMRect) => {
-          const hit = document.elementFromPoint(
-            box.left + box.width / 2,
-            box.top + box.height / 2,
-          );
-          return hit === node || node.contains(hit);
-        };
-        return {
-          overlap,
-          chatReachable: reachable(chat, chatBox),
-          actionReachable: reachable(action, actionBox),
-        };
+for (const locale of ['es', 'en'] as const) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`Desktop chat and the human-turn action do not overlap (${locale}, ${theme})`, async ({
+      browser,
+      request,
+    }, testInfo) => {
+      const run = await createDecisionRun(
+        request,
+        'Keep both floating actions reachable',
+      );
+      const context = await browser.newContext({
+        userAgent: 'Hyperion synthetic Electron/44.0',
+        viewport: { width: 1280, height: 800 },
       });
-      expect(layout).toEqual({
-        overlap: false,
-        chatReachable: true,
-        actionReachable: true,
-      });
-    }
+      const page = await context.newPage();
+      try {
+        await mockConnectionHome(page);
+        await setAppearance(page, theme, locale);
+        await installContextBridge(page, locale);
+        await page.goto(`/?run=${run.id}`);
 
-    await chat.focus();
-    await expect(chat).toBeFocused();
-    await action.focus();
-    await expect(action).toBeFocused();
-  } finally {
-    await context.close();
+        const chat = page.getByTestId('chat-bubble');
+        const action = page.locator('.canvas-next.human');
+        await expect(chat).toBeVisible();
+        await expect(action).toContainText(
+          locale === 'es' ? 'Tu turno · 1 paso' : 'Your turn · 1 step',
+        );
+
+        for (const width of [1920, 1440, 1280, 760, 390]) {
+          await page.setViewportSize({ width, height: 800 });
+          for (const open of [false, true]) {
+            if (open) {
+              await chat.focus();
+              await page.keyboard.press('Enter');
+              await expect(page.getByTestId('live-chat-page')).toBeVisible();
+            }
+            const layout = await page.evaluate(() => {
+              const chat = document.querySelector(
+                '[data-testid="chat-bubble"]',
+              )!;
+              const action = document.querySelector('.canvas-next.human')!;
+              const chatBox = chat.getBoundingClientRect();
+              const actionBox = action.getBoundingClientRect();
+              const overlap =
+                Math.min(chatBox.right, actionBox.right) -
+                  Math.max(chatBox.left, actionBox.left) >
+                  1 &&
+                Math.min(chatBox.bottom, actionBox.bottom) -
+                  Math.max(chatBox.top, actionBox.top) >
+                  1;
+              const reachable = (node: Element, box: DOMRect) => {
+                return [
+                  [box.left + box.width / 2, box.top + box.height / 2],
+                  [box.left + 8, box.top + 8],
+                  [box.right - 8, box.top + 8],
+                  [box.left + 8, box.bottom - 8],
+                  [box.right - 8, box.bottom - 8],
+                ].every(([x, y]) => {
+                  const hit = document.elementFromPoint(x!, y!);
+                  return hit === node || node.contains(hit);
+                });
+              };
+              return {
+                overlap,
+                chatReachable: reachable(chat, chatBox),
+                actionReachable: reachable(action, actionBox),
+              };
+            });
+            expect(layout).toEqual({
+              overlap: false,
+              chatReachable: true,
+              actionReachable: true,
+            });
+            await chat.click({ trial: true });
+            await action.click({ trial: true });
+            await chat.focus();
+            await expect(chat).toBeFocused();
+            await action.focus();
+            await expect(action).toBeFocused();
+            await page.screenshot({
+              path: testInfo.outputPath(
+                `actions-${width}-${open ? 'open' : 'closed'}.png`,
+              ),
+            });
+            if (open) {
+              await chat.click();
+              await expect(
+                page.getByTestId('live-chat-page'),
+              ).not.toBeVisible();
+            }
+          }
+        }
+      } finally {
+        await context.close();
+      }
+    });
   }
-});
+}
 
 test('Desktop live Codex chat renders protocol events and makes a real stop request', async ({
   browser,

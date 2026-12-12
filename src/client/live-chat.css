@@ -24,6 +24,11 @@
 .canvas-shell:has(.canvas-next) .chat-bubble {
   bottom: max(60px, calc(env(safe-area-inset-bottom) + 48px));
 }
+/* Keep the open panel above the raised 38px launcher, with a 12px gap.
+   This also applies to the narrow sheet and short-window layout. */
+.canvas-shell:has(.canvas-next) .live-chat-page {
+  bottom: max(110px, calc(env(safe-area-inset-bottom) + 98px));
+}
 .chat-bubble-activity {
   max-width: 110px;
   padding-left: 6px;
