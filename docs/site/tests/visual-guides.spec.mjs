@@ -131,6 +131,15 @@ for (const locale of ['es', 'en']) {
       await expect(details).toHaveAttribute('open', '');
       await start.locator('.guide-shot a').focus();
       await expect(start.locator('.guide-shot a')).toBeFocused();
+      if (guide === 'reanudacion') {
+        const lens = page.locator('.guide-lens');
+        await lens.locator('.guide-points button').last().click();
+        await expect(lens.locator('.guide-annotation')).toContainText(
+          locale === 'en'
+            ? 'without a registered durable connector'
+            : 'sin un conector durable registrado',
+        );
+      }
     });
   }
 }

@@ -52,6 +52,7 @@ test('all guides load under the Pages subpath with working internal links and no
       failures.push('Documentation accessed the local application');
   });
   const links = new Set();
+  const crossPageAnchors = new Set();
   for (const path of localePaths) {
     const response = await page.goto(
       `/hyperion/${path}${path && !path.endsWith('/') ? '.html' : ''}`,
@@ -64,6 +65,8 @@ test('all guides load under the Pages subpath with working internal links and no
       const url = new URL(href);
       if (url.origin !== 'http://127.0.0.1:4175') continue;
       expect(url.pathname).toMatch(/^\/hyperion\//);
+      if (url.hash && url.pathname !== new URL(page.url()).pathname)
+        crossPageAnchors.add(url.href);
       if (url.pathname === new URL(page.url()).pathname && url.hash)
         expect(
           await page
@@ -78,6 +81,24 @@ test('all guides load under the Pages subpath with working internal links and no
   }
   for (const href of links)
     expect((await request.get(href)).status(), href).toBe(200);
+  const targetPages = new Map();
+  for (const href of crossPageAnchors) {
+    const url = new URL(href);
+    const anchor = decodeURIComponent(url.hash.slice(1));
+    url.hash = '';
+    if (!targetPages.has(url.href))
+      targetPages.set(url.href, await (await request.get(url.href)).text());
+    expect(
+      await page.evaluate(
+        ({ html, anchor }) =>
+          !!new DOMParser()
+            .parseFromString(html, 'text/html')
+            .getElementById(anchor),
+        { html: targetPages.get(url.href), anchor },
+      ),
+      href,
+    ).toBe(true);
+  }
   expect(failures).toEqual([]);
 });
 

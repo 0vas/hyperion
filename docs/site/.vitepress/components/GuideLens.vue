@@ -80,7 +80,7 @@ const content = computed(() => {
               'connect',
               'Agent resumes',
               'The connector makes the difference',
-              'Native resume connectors are still pending. Today, an active tool wait can continue; after the chat ends, send the saved continuation in that chat.',
+              'Native resume connectors are still pending. An active wait can continue; if the chat ended without a registered durable connector, copy the saved continuation into that chat. Do not duplicate a delivery already in progress.',
             ],
           ]
         : [
@@ -100,7 +100,7 @@ const content = computed(() => {
               'connect',
               'El agente retoma',
               'El conector marca la diferencia',
-              'Los conectores nativos de reanudación siguen pendientes. Hoy, una espera activa puede continuar; si el chat terminó, envía allí la continuación guardada.',
+              'Los conectores nativos de reanudación siguen pendientes. Una espera activa puede continuar; si el chat terminó sin un conector durable registrado, copia allí la continuación guardada. No dupliques una entrega en curso.',
             ],
           ],
     },
@@ -202,7 +202,7 @@ const active = computed(() => content.value.steps[selected.value]);
       class="guide-explore"
       :href="
         withBase(
-          `${en ? '/en' : ''}/referencia/arquitectura.html#${en ? 'explore-the-architecture' : 'explora-la-arquitectura'}`,
+          `${en ? '/en' : ''}/referencia/arquitectura.html#${en ? 'inside-hyperion' : 'dentro-de-hyperion'}`,
         )
       "
       >{{ en ? 'Explore the model in Archify' : 'Explorar el modelo en Archify'
