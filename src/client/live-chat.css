@@ -17,6 +17,13 @@
   font-size: 12px;
   font-weight: 600;
 }
+/* A canvas action occupies the same trailing corner in the compact workspace.
+   Reserve its 36px target plus a 12px separation so neither action masks the
+   other or steals its pointer target. `:has()` is supported by Electron's
+   Chromium runtime and keeps this conditional on an action actually existing. */
+.canvas-shell:has(.canvas-next) .chat-bubble {
+  bottom: max(60px, calc(env(safe-area-inset-bottom) + 48px));
+}
 .chat-bubble-activity {
   max-width: 110px;
   padding-left: 6px;
