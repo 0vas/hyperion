@@ -106,6 +106,12 @@ Para publicar archivos ya probados sin volver a compilarlos, crear primero una r
 
 La web usa `docs/site/.vitepress/release.json` como registro de la última release **publicada**. Actualizarlo solo después de subir y verificar los instaladores; no anunciar un enlace antes de que exista su asset. El campo `macNotarized` solo puede ser verdadero con evidencia de notarización y validación de Gatekeeper.
 
+### Preparación del reemplazo macOS (fuente pendiente de release)
+
+El ayudante copia con `ditto` a un directorio privado temporal del mismo volumen y verifica su firma estricta **antes** de retirar la app anterior. Después mueve el bundle completo a su ruta definitiva y vuelve a verificarlo, conservando la restauración ante fallo. Así la ruta habitual no contiene una app parcialmente copiada que Dock o Launch Services puedan intentar abrir durante la actualización. No elimina atributos de cuarentena ni cambia firmas o controles de Gatekeeper. Esta corrección de fuente no está incluida en la Beta 2026.12.12.0005.
+
+Si aparece «app dañada», conservar la app, el DMG y `macos-update-result.json` para diagnóstico. Comparar la identidad empaquetada, digest y firmas con el asset oficial, y revisar los eventos de `syspolicyd` del momento del fallo. Un `codesign` o `spctl` posterior correcto no demuestra que el relanzamiento anterior funcionara; `state=launching` sin consumir tampoco confirma un arranque. No recomendar borrar datos, quitar cuarentena ni reinstalar como recuperación confirmada sin probarla.
+
 ### Puerta obligatoria de release macOS
 
 Antes de publicar o declarar lista una release macOS, conservar evidencia fechada del **asset público exacto** (URL, CalVer, tamaño y SHA-256 frente al manifiesto y al commit/procedencia del build), y ejecutar sobre ese archivo descargado `hdiutil verify`, montaje de solo lectura, `codesign --verify --deep --strict`, `spctl -a -vvv -t execute` y `xcrun stapler validate`. Además, en un Mac real y limpio, hay que comprobar: (1) descarga nueva desde navegador con cuarentena, copia a `/Applications` y primer arranque aprobado por Gatekeeper; (2) actualización desde una versión anterior instalada en `/Applications`, incluido el CalVer real tras relanzar; y (3) recuperación cuando falle la sustitución, sin perder la app anterior. CI, una firma ad-hoc, un log de notarización o un DMG construido localmente no sustituyen estas pruebas. Si falta cualquiera, la release queda bloqueada: no se publica ni se recomienda eliminar cuarentena, forzar apertura o desactivar Gatekeeper.

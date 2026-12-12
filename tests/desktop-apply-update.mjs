@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   writeFileSync,
@@ -21,6 +22,64 @@ import { runMacUpdateHelper } from '../desktop/macos-update-helper.mjs';
 import dmgVerifier from '../desktop/verify-macos-dmg.cjs';
 
 const { verifyMacDmg } = dmgVerifier;
+
+test('the installed path stays complete while ditto copies and verifies staging', async () => {
+  for (const failure of [undefined, 'copy', 'staging-signature']) {
+    const root = mkdtempSync(join(tmpdir(), 'hyperion-staged-update-'));
+    const current = join(root, 'Hyperion.app');
+    const mount = join(root, 'mount');
+    const incoming = join(mount, 'Hyperion.app');
+    const binary = 'Contents/MacOS/Hyperion';
+    mkdirSync(join(current, 'Contents/MacOS'), { recursive: true });
+    mkdirSync(join(incoming, 'Contents/MacOS'), { recursive: true });
+    writeFileSync(join(current, binary), 'old');
+    writeFileSync(join(incoming, binary), 'new');
+    let staging;
+    let verifiedStaging = false;
+    try {
+      const update = applyMacDmg(join(root, 'Hyperion.dmg'), {
+        executablePath: join(current, binary),
+        mountPoint: mount,
+        execFile: async (command, args) => {
+          if (command === 'hdiutil') return {};
+          if (command === 'ditto') {
+            assert.equal(readFileSync(join(current, binary), 'utf8'), 'old');
+            assert.notEqual(args[1], current);
+            staging = args[1];
+            assert.ok(staging.startsWith(`${root}/`), 'same-volume staging');
+            cpSync(args[0], staging, { recursive: true });
+            if (failure === 'copy') throw new Error('synthetic copy failure');
+            return {};
+          }
+          assert.equal(command, 'codesign');
+          if (args.at(-1) === staging) {
+            assert.equal(readFileSync(join(current, binary), 'utf8'), 'old');
+            if (failure === 'staging-signature')
+              throw new Error('synthetic staging-signature failure');
+            verifiedStaging = true;
+          } else if (args.at(-1) === current) {
+            assert.equal(verifiedStaging, true);
+            assert.equal(readFileSync(join(current, binary), 'utf8'), 'new');
+          }
+          return {};
+        },
+      });
+      if (failure)
+        await assert.rejects(
+          update,
+          new RegExp(`synthetic ${failure} failure`),
+        );
+      else await update;
+      assert.equal(
+        readFileSync(join(current, binary), 'utf8'),
+        failure ? 'old' : 'new',
+      );
+      assert.equal(existsSync(staging), false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
 
 test('resolveAppBundle accepts only Hyperion.app Contents/MacOS layout', () => {
   assert.equal(
@@ -100,8 +159,7 @@ test('applyMacDmg mounts read-only, verifies signature, replaces bundle and rest
           return { stdout: '' };
         if (command === 'codesign') return { stdout: '' };
         if (command === 'ditto') {
-          mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
-          writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+          cpSync(args[0], args[1], { recursive: true });
           return { stdout: '' };
         }
         if (command === 'hdiutil' && args[0] === 'detach')
@@ -151,8 +209,7 @@ test('applyMacDmg allows a bounded long signature check before replacing an app'
         if (command === 'hdiutil') return { stdout: '' };
         if (command === 'codesign') return { stdout: '' };
         if (command === 'ditto') {
-          mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
-          writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+          cpSync(args[0], args[1], { recursive: true });
           return { stdout: '' };
         }
         throw new Error(`unexpected ${command}`);
@@ -166,14 +223,14 @@ test('applyMacDmg allows a bounded long signature check before replacing an app'
     const verificationCalls = calls.filter(
       ({ command }) => command === 'codesign',
     );
-    assert.equal(verificationCalls.length, 2);
+    assert.equal(verificationCalls.length, 3);
     assert.ok(
       verificationCalls.every(
         ({ args, options }) =>
           args.slice(0, 3).join(' ') === '--verify --deep --strict' &&
           options.timeout === MAC_APP_SIGNATURE_TIMEOUT_MS,
       ),
-      'both strict signature checks need the same bounded verification window',
+      'incoming, staged and installed signatures have the same bounded verification window',
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -288,11 +345,7 @@ test('applyMacDmg verifies the copied bundle and restores the previous app if it
             throw new Error('copied bundle failed verification');
           if (command === 'codesign') return { stdout: '' };
           if (command === 'ditto') {
-            mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
-            writeFileSync(
-              join(current, 'Contents', 'MacOS', 'Hyperion'),
-              'new',
-            );
+            cpSync(args[0], args[1], { recursive: true });
             return { stdout: '' };
           }
           throw new Error(`unexpected ${command}`);
@@ -500,8 +553,7 @@ test('backup cleanup failure keeps the strictly verified new app and does not bl
   const execFile = async (command, args) => {
     if (command === 'hdiutil' || command === 'codesign') return {};
     if (command === 'ditto') {
-      mkdirSync(join(current, 'Contents', 'MacOS'), { recursive: true });
-      writeFileSync(join(current, 'Contents', 'MacOS', 'Hyperion'), 'new');
+      cpSync(args[0], args[1], { recursive: true });
       return {};
     }
     throw new Error(`unexpected ${command}`);

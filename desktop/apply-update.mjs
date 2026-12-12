@@ -7,6 +7,7 @@ import {
   access,
   constants,
   mkdir,
+  mkdtemp,
   readdir,
   rename,
   rm,
@@ -137,6 +138,7 @@ export async function applyMacDmg(
   // Never reuse a stale backup name. A cleanup failure after a verified copy
   // must not make the next update impossible or turn success into rollback.
   const backup = `${currentApp}.updating-backup-${randomUUID()}`;
+  let stagingDirectory;
   let renamed = false;
   try {
     let incoming;
@@ -164,6 +166,23 @@ export async function applyMacDmg(
         error,
       );
     }
+    // Never expose a partly copied bundle at its launchable installation path.
+    // Stage on the destination volume so committing the complete directory is
+    // a rename, not another copy. The old app remains intact during this work.
+    let stagedApp;
+    try {
+      stagingDirectory = await mkdtemp(join(parent, '.hyperion-update-'));
+      stagedApp = join(stagingDirectory, 'Hyperion.app');
+      await execFile('ditto', [incoming, stagedApp], { timeout: 120000 });
+      await verifyMacAppSignature(stagedApp, execFile);
+    } catch (error) {
+      if (error?.updatePhase) throw error;
+      throw updateError(
+        `No se pudo preparar la copia de Hyperion.app. La instalación actual se conserva. ${String(error?.message || error)}`,
+        'replacement',
+        error,
+      );
+    }
     try {
       await rename(currentApp, backup);
     } catch (error) {
@@ -175,15 +194,11 @@ export async function applyMacDmg(
     }
     renamed = true;
     try {
-      // ditto is the native macOS bundle copier: it preserves resource forks,
-      // extended attributes, symlinks and modes that a signed app bundle needs.
-      await execFile('ditto', [incoming, currentApp], {
-        timeout: 120000,
-      });
+      await rename(stagedApp, currentApp);
       await verifyMacAppSignature(currentApp, execFile);
     } catch (error) {
-      // A failed copy can leave a partial destination; remove it before
-      // restoring the known-good bundle rather than masking the original error.
+      // A failed commit or final verification must restore the previous bundle;
+      // remove the rejected destination before moving the backup into place.
       await remove(currentApp, { recursive: true, force: true }).catch(
         () => {},
       );
@@ -232,6 +247,10 @@ export async function applyMacDmg(
         /* Detach best-effort after a failed apply. */
       }
     }
+    if (stagingDirectory)
+      await rm(stagingDirectory, { recursive: true, force: true }).catch(
+        () => {},
+      );
     await rm(mountPoint, { recursive: true, force: true }).catch(() => {});
   }
 }
