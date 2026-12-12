@@ -6,15 +6,17 @@
 [![Documentation build](https://img.shields.io/github/actions/workflow/status/0vas/hyperion/pages.yml?branch=main&label=Docs&labelColor=273139)](https://github.com/0vas/hyperion/actions/workflows/pages.yml)
 [![GitHub repository](https://img.shields.io/badge/GitHub-0vas%2Fhyperion-755922?logo=github&logoColor=white&labelColor=273139)](https://github.com/0vas/hyperion)
 
-[Reanudación agnóstica: contrato y alcance por herramienta](docs/continuacion-agnostica.md). El núcleo 0.5 guarda pausas y solicitudes de continuación; los conectores nativos para reactivar chats todavía deben integrarse.
-
 **Human-guided workflows for any AI tool.** Turn a conversation into a visible plan: see what your agent is doing, supply information, review evidence, and decide when it can continue.
 
 Hyperion is an independent, MIT-licensed module. It can accompany Codex or another compatible agent through HTTP, a CLI, or MCP. It has no dependency on Olimpo and does not require an AI API key.
 
-> **v0.4 — local cooperative preview.** One trusted user and one external coordinator per execution. Hyperion manages workflow state; your agent performs the actual work. Multi-agent dispatch, hosted multi-user operation, and automatic conversation wakeups are future work.
+**[Download Hyperion Desktop — Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814)** · macOS Apple Silicon / Windows x64. [Installation help](docs/conexion.md).
 
-![Hyperion landscape canvas with interactive workflow nodes](docs/images/workflow.png)
+> **Local cooperative workflows.** One trusted user and one external coordinator per execution. Hyperion manages workflow state; your agent performs the actual work. Multi-agent dispatch and hosted multi-user operation are future work. Durable continuation needs an installed connector; native provider resume connectors are not shipped.
+
+![Real Hyperion browser canvas: Choose the audience is waiting for a human response. Synthetic example.](docs/site/public/guide-shots/overview-en.png)
+
+_Real browser UI with synthetic data—not a connected AI session. [How these screenshots are captured](docs/site/public/guide-shots/README.md)._
 
 **[Español](https://0vas.github.io/hyperion/) · [English](https://0vas.github.io/hyperion/en/)** — setup, daily use, integrations and architecture.
 
@@ -22,9 +24,20 @@ Hyperion is an independent, MIT-licensed module. It can accompany Codex or anoth
 
 ## Start in your conversation
 
-Say **“Usa Hyperion para [tu actividad]”** to a connected agent. It starts Hyperion, creates jobs and executable steps from the request, and shares the canvas. Choose between the job overview and detailed steps; focus or follow the active task. Human decisions show a concrete question, context and next action. Appearance and navigation preferences live in **Ajustes**. Switch vertical/horizontal from the direction button. SVG BPMN gateways, animated execution, waiting pulses, decision checklists and visible retries make the process readable.
+1. **Connect your AI tool once.** Check configuration, load its tools in a new chat, then verify a read-only call.
+2. **Ask for a result.** “Use Hyperion to prepare a welcome guide for my project.” Open the canvas link.
+3. **Decide on the canvas.** Answer **Your turn**, then inspect recorded results and artifacts.
 
-For daily use, follow the [Spanish user manual](docs/manual-uso.md). The installation instructions below are for setting up a new environment; the user does not run them for each activity.
+| I want to…               | Visual guide                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Start a workflow         | [First workflow](https://0vas.github.io/hyperion/en/guia/primeros-pasos.html)             |
+| Read the map and answer  | [Use the canvas](https://0vas.github.io/hyperion/en/guia/usar-el-flujo.html)              |
+| Connect my AI            | [Setup and connection checks](https://0vas.github.io/hyperion/en/guia/integraciones.html) |
+| Continue after an answer | [Pause and resume](https://0vas.github.io/hyperion/en/guia/reanudacion.html)              |
+
+**A saved answer is not proof of agent execution.** An active wait can receive it; if the chat ended without a registered durable connector, use **Copy continuation**. MCP alone does not wake a closed chat. [Capabilities and limits](docs/continuacion-agnostica.md).
+
+Prefer a single reference? Read the [Spanish user manual](docs/manual-uso.md), with screenshots and expandable topics.
 
 ## Connect once, then just ask
 
@@ -34,29 +47,44 @@ The simplest path is **Hyperion Desktop**; it includes its runtime:
 2. In the first-launch assistant, choose **Codex**, **Cursor**, **Claude Desktop**, **Claude Code**, or **Antigravity** (0.5.1-preview.1+). You can connect another application later from **Hyperion → Conectar con mi IA**.
 3. Restart your AI application, open a new chat, and say **“Usa Hyperion para preparar una guía breve de bienvenida a mi proyecto.”**
 
-No terminal, Node installation, API key or hand-written configuration is needed for this Desktop path. Codex, Cursor, Claude Desktop and Antigravity receive a local MCP connection; Claude Desktop and Claude Code also receive the portable skill under `~/.claude/skills/hyperion`. Hyperion preserves other connections and backs up existing configuration before changing it. A conflicting Hyperion entry is reported without overwriting it.
+**Direct installers · 2026.12.11.0814:** [macOS arm64](https://github.com/0vas/hyperion/releases/download/v2026.12.11.0814/Hyperion-2026.12.11.0814-mac-arm64.dmg) · [Windows x64](https://github.com/0vas/hyperion/releases/download/v2026.12.11.0814/Hyperion-2026.12.11.0814-win-x64.exe).
 
-Google Antigravity is supported by the Desktop connection assistant and `setup antigravity` in `main`. [Setup and version availability](docs/conexion.md#antigravity): 0.5.1-preview.1 installers include this option; users of 0.4.0 need a manual upgrade. Configuration and MCP contract tests pass; a real Antigravity conversation and native resume connector remain unverified.
+<details>
+<summary>Setup: what each AI tool needs</summary>
 
-The request is enough: the agent asks for missing context, constructs the workflow and shares its canvas. You can request **split** or **desktop** in the chat; both show the same run. After a human handoff, ask the chat to continue. Hyperion does not wake an idle conversation automatically.
+Desktop includes its runtime. Codex, Cursor, Claude Desktop and Antigravity use local MCP. Claude Code also needs MCP registered separately from its skill; verify it with `/mcp`. Existing configurations are preserved; conflicts require your decision.
 
-**Direct downloads:** [macOS · Apple Silicon · 2026.12.11.0814](https://github.com/0vas/hyperion/releases/download/v2026.12.11.0814/Hyperion-2026.12.11.0814-mac-arm64.dmg) · [Windows · x64 · 2026.12.11.0814](https://github.com/0vas/hyperion/releases/download/v2026.12.11.0814/Hyperion-2026.12.11.0814-win-x64.exe).
+A configured client is not proof of authentication or loaded tools. Restart it, open a new chat and verify a read-only call. A real Antigravity conversation and native resume connectors remain unverified.
 
-This Beta gives the public Landscape a clearer visual story: chat begins with the real request, Hyperion makes the route visible, the person decides on the canvas, and the same workflow can resume with its recorded context. The illustrations are static; decision semantics are unchanged.
+[Tool-specific setup](docs/conexion.md) · [Connection checks](https://0vas.github.io/hyperion/en/guia/integraciones.html)
 
-The published macOS and Windows installers are **2026.12.11.0814 UTC · Beta**. This security cut resolves the open Dependabot and Code Scanning findings, updates vulnerable transitive dependencies, and hardens Windows installer launch without changing workflow, authentication, integrity, receipt, revision, or command-ID semantics. Published asset sizes and SHA-256 digests are available with the release. See the [release notes](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814), [ADR 0038](docs/decisions/0038-desktop-local-multiharness.md), and [ADR 0039](docs/decisions/0039-beta-release-channel.md) for evidence and limits. The macOS installer is signed with Developer ID and notarized by Apple. Windows remains unsigned. This is a manual bridge for **2026.12.07.2144**: its updater cannot install this bundle because its strict five-minute signature timeout expires first. Download and install this DMG once without deleting `~/Library/Application Support/Hyperion`; later builds allow fifteen minutes, show **Verifying signature and integrity…**, and remain fail-closed. Human workflow decisions stay on the canvas; durable transcript recovery is not claimed. A pending ACP permission can still exceed the 180-second orphan lease.
+</details>
 
-The Desktop local-AI choice is a compact dropdown: its trigger keeps the selected provider's locally bundled SVG mark, name, and a small availability indicator; the menu carries the readable state for every provider. The marks identify providers without a runtime network request and do not imply endorsement. **Available locally** means only that Desktop resolved a usable absolute executable; it never means signed in, MCP tools loaded, or a certified conversation. The selection cannot change while connecting, in a turn, or awaiting a provider permission; changing it while idle keeps the draft and replaces only the idle ACP session.
+<details>
+<summary>Troubleshooting: connection, waiting or blocked launch</summary>
 
-**[Download Hyperion Desktop — Beta](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814)** · macOS Apple Silicon and Windows x64. The macOS installer is Developer ID signed and Apple-notarized; Windows has no publisher signature. Hyperion 2026.12.07.2144 must install this bridge manually once; its updater cannot reach it before the old five-minute signature limit.
+- **No tools:** check the selected client and its MCP error. Do not share credentials.
+- **No progress after an answer:** distinguish an active wait, a matching live Desktop session and an installed durable connector. Otherwise use **Copy continuation**. Delivery is not execution; MCP alone cannot wake a closed chat.
+- **macOS says damaged:** stop; retain the installer and exact alert. Do not remove quarantine or disable system security.
 
-A stable channel release remains pending. New Desktop builds target **macOS Apple Silicon (arm64)** and **Windows x64** only. Both native jobs in the [Desktop installers workflow](https://github.com/0vas/hyperion/actions/workflows/desktop.yml) must pass before their tested installers can be published. Intel Mac builds are no longer produced; historical release assets remain available. Source versions may be newer than the published installers linked above. Protocol tests do not replace native conversation testing in every AI client.
+[Continuation cases](https://0vas.github.io/hyperion/en/guia/reanudacion.html) · [Installation troubleshooting](docs/conexion.md)
 
-[Setup and troubleshooting](docs/conexion.md) · [User manual](docs/manual-uso.md) · [Desktop build details](desktop/README.md)
+</details>
+
+<details>
+<summary>Versions, platforms and distribution limits</summary>
+
+The linked release is **2026.12.11.0814 UTC · Beta**, not a promise that source changes are already installed. macOS is Developer ID signed and notarized; Windows is unsigned. Verify the exact asset's SHA-256 and release evidence. Current builds target Apple Silicon and Windows x64; historical Intel assets remain separate. Stable is pending.
+
+**2026.12.07.2144 needs a manual bridge:** its five-minute signature timeout cannot validate the later bundle. Preserve your data. Later verification allows fifteen minutes; that alone does not certify every update path or provider conversation.
+
+[Release notes, sizes and hashes](https://github.com/0vas/hyperion/releases/tag/v2026.12.11.0814) · [Desktop build and security reference](desktop/README.md) · [Provider scope](docs/decisions/0038-desktop-local-multiharness.md)
+
+</details>
 
 ### Alternative for an agent with local shell access
 
-From a prepared checkout, `npm run hyperion -- install` installs the portable skill. Reload skills or open a new agent session. A compiled archive can also be installed with `npm install --global ./hyperion-workflows-2026.10.12-build.398.tgz`, followed by `hyperion install`; this alternative needs Node.js 22.13+. The archive is built with `npm pack` and is not published to npm.
+From a prepared checkout, run `npm run hyperion -- install`, then reload skills or open a new session. This path needs Node.js 22.13+. [Portable skill and archive installation](docs/integration.md).
 
 ## Run from source
 
@@ -166,4 +194,4 @@ Included in the **2026.11.20.1708 UTC · Preview** installers.
 
 ### Deliverables and continued conversations
 
-Each agent step can expose generated files and links in **Artifacts**, with authenticated downloads and inert previews (HTML/SVG in a sandboxed `iframe` with Preview/Source; not malware scanning). The **2026.11.20.1708 UTC · Preview** includes the Desktop-only local chat bubble for Codex, Claude Code, Cursor Agent and Antigravity through ACP. Its first real message receives Hyperion operating boundaries; the canvas remains the exclusive place for human controls. A completed-run draft can be opened in that local composer, but the human still reviews and presses Send; it never auto-sends, wakes a closed chat or creates a child workflow on its own. It does not provide arbitrary shell access, automatic resume, durable transcript recovery, Gemini/ChatGPT support, or authenticated-Claude certification. See [the usage guide](docs/manual-uso.md) and [integration examples](docs/integration.md).
+Each agent step can expose generated files and links in **Artifacts**, with authenticated downloads and inert previews (HTML/SVG in a sandboxed `iframe` with Preview/Source; not malware scanning). The **2026.11.20.1708 UTC · Preview** includes the Desktop-only local chat bubble for Codex, Claude Code, Cursor Agent and Antigravity through ACP. Its first real message receives Hyperion operating boundaries; the canvas remains the exclusive place for human controls. A completed-run draft can be opened in that local composer, but the human still reviews and presses Send; it never auto-sends, wakes a closed chat or creates a child workflow on its own. It does not provide arbitrary shell access, recovery of closed chats or durable transcripts, Gemini/ChatGPT support, or authenticated-Claude certification. A matching live, idle Desktop session can receive a bounded continuation after a human decision; that is not a native connector for a closed session. See [the usage guide](docs/manual-uso.md) and [integration examples](docs/integration.md).

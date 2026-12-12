@@ -1610,7 +1610,17 @@ test('Antigravity has an SVG identity and an honest MCP setup path in both langu
     await expect(mark).toBeVisible();
     await expect(mark.locator('svg')).toHaveCount(1);
     await mark.click();
+    await page
+      .locator('.guide-reference > summary')
+      .filter({ hasText: /^Antigravity$/ })
+      .click();
     await expect(page.locator('#antigravity')).toBeVisible();
+    await page
+      .locator('.guide-reference > summary')
+      .filter({
+        hasText: locale ? /^Recommended setup$/ : /^Camino recomendado$/,
+      })
+      .click();
     await expect(
       page.getByRole('row').filter({ hasText: 'Antigravity' }),
     ).toContainText('MCP');
@@ -1620,6 +1630,14 @@ test('Antigravity has an SVG identity and an honest MCP setup path in both langu
     ).toHaveAttribute('href', 'https://antigravity.google/docs/mcp');
     await expect(page.locator('.vp-doc')).toContainText('mcpServers.hyperion');
     await page.goto(`/hyperion/${locale}guia/reanudacion.html`);
+    await page
+      .locator('.guide-reference > summary')
+      .filter({
+        hasText: locale
+          ? /^Requirements by tool$/
+          : /^Qué necesita cada herramienta$/,
+      })
+      .click();
     const row = page.getByRole('row').filter({ hasText: 'Antigravity' });
     await expect(row).toContainText(locale ? 'pending' : 'pendiente');
   }
@@ -1631,6 +1649,10 @@ test('Claude Code happy path is documented honestly in both languages', async ({
   for (const locale of ['', 'en/']) {
     await page.goto(`/hyperion/${locale}guia/integraciones.html`);
     const doc = page.locator('.vp-doc');
+    await page
+      .locator('.guide-reference > summary')
+      .filter({ hasText: /^Claude Code/ })
+      .click();
     await expect(
       page.getByRole('heading', {
         name: locale
@@ -1647,6 +1669,12 @@ test('Claude Code happy path is documented honestly in both languages', async ({
         ? 'Desktop does not auto-register MCP for Code'
         : 'Desktop no registra MCP automáticamente para Code',
     );
+    await page
+      .locator('.guide-reference > summary')
+      .filter({
+        hasText: locale ? /^Recommended setup$/ : /^Camino recomendado$/,
+      })
+      .click();
     await expect(
       page.getByRole('row').filter({ hasText: 'Claude Code' }),
     ).toContainText('/mcp');

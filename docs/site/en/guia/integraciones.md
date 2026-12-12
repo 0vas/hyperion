@@ -1,47 +1,43 @@
 # Connect your AI
 
-Hyperion keeps the same workflow regardless of the tool doing the work. The local connection supplies tools or instructions for creating and updating runs.
+<GuideStart kind="connect" />
+
+## Reference, setup and troubleshooting
+
+Open only the topic you need. Version-specific behavior and setup limits are kept here.
+
+<details class="guide-reference">
+<summary>Recommended setup</summary>
 
 ## Recommended setup
 
+Open **Menu → Connections**, select your tool, then restart that client and open a new chat.
+
+| Tool           | Required connection                             |
+| -------------- | ----------------------------------------------- |
+| Codex / Cursor | Local MCP                                       |
+| Claude Desktop | Local MCP and portable skill                    |
+| Claude Code    | Skill + separate MCP registration; check `/mcp` |
+| Antigravity    | Local MCP; Desktop 0.5.1-preview.1 or later     |
+
+Configuration conflicts require your confirmation. A file on disk does not prove that tools loaded or authentication succeeded.
+
 ### Desktop side chat
 
-The Desktop-only chat bubble sits beside the canvas. Work on the selected workflow or start a new one from Home, without inventing or opening a workflow first. Opening the bubble or connecting a provider does not send messages or create work automatically. Every actual Desktop Chat request without a selected workflow first creates one through Hyperion, retaining the original text in `plan.request`, before it receives a substantive response. With a selected workflow, the harness first reads its state and then continues eligible work or proposes an explicit revision; it does not answer a general query outside that workflow.
+The Desktop bubble is a local ACP conversation, not a human approval form. Opening it does not create work. A real request without a selected run creates a recorded workflow first; a selected run must be read before continuing eligible work. Human decisions stay on the canvas. A provider permission is not workflow approval.
 
-Codex, Claude Code, Cursor Agent and Antigravity receive the same Hyperion entry instructions: collaborate clearly, be concise and proactive, reply in your language, and turn your intent into a visible workflow with real evidence. Only missing information is requested; scope questions, forms and approvals stay on the canvas. A provider's one-time tool permission does not approve a workflow.
-
-The private MCP offers every existing agent operation: create, read, open, execute eligible steps, record logs and artifacts, recover tasks and revise future work. Only the coordinator may mutate its workflow; changing harness does not transfer that permission. A revision pauses the workflow for the person to review and resume on the canvas. With an active `hyperion_wait`, the server wakes that same turn when the decision is saved, and Desktop sends no extra prompt. Without a wait, Desktop automatically sends one deduplicated continuation only to the same coordinator's already-live, matching, idle, approval-free ACP session; it rechecks the run, revision, wait and durable-continuation state before delivery. The answer stays pending until later real agent-step evidence. If the chat is closed, busy, changed, mismatched, uncertain, or races, **Copy continuation** remains the fallback; Desktop neither starts a session nor retries an ambiguous delivery. Forms, approvals, human corrections, pause, resume, cancellation and configuration remain human actions, never a credential shared with the harness.
-
-Each message identifies the current selection and requests fresh state through MCP. Changing workflows starts another provider session when no turn is active; previous workflow context is not copied. When the chat is on “New workflow,” Desktop changes its chat/canvas context only to the UUID returned by a successful structured `hyperion_create_run` result from the same ACP thread and harness while the original selection still matches. If the provider marks that call failed but returns a UUID, Desktop does not turn it into success from the text or UUID: it reads authenticated canonical workflow state and requires an exact title, request, and parent match before showing **Workflow creation verified**. If that check fails or is unavailable, it retains the failure and neither retries nor creates a duplicate. It never interprets model text or URLs, and rejects failures, ambiguous results, stale threads, and changed context. A request continuing a completed workflow can create a linked one without changing its parent. Menu and chat are mutually exclusive: opening either hides the other. Opening Connections, Settings, or another global dialog also closes chat so that one layer owns the interaction; reopening chat preserves its draft. These instructions are not extra permission, a sandbox, or a guarantee of model compliance. The bubble, shared entry instructions, and compact picker ship in published Beta `2026.11.26.0203`. Protocol tests do not certify an authenticated Claude session or a real conversation for every provider on Windows.
-
-While Menu, Connections, Settings, Help, or a confirmation is open, Desktop hides chat so those controls never compete. Opening chat closes Menu first. Closing Menu or a dialog restores chat only when it was already open, with its draft and local session intact.
+After a human answer, an active wait owns its turn. Otherwise only a matching, live, idle session without pending permission can receive one deduplicated continuation. A durable continuation takes priority. [Four continuation cases](./reanudacion.md#intended-experience).
 
 #### Choosing local AI
 
-Beta **2026.11.26.1345** adds global persistent **Ask / Auto** beside the provider in the composer toolbar, available before connecting. Auto allows verified delegable Codex/Claude requests once, including files, shell and MCP; exposed provider restrictions and human canvas decisions still apply. Cursor/Antigravity retain manual responses when their permission shapes cannot be verified. [Usage, persistence and limits](./usar-el-flujo.md). Every prompt reinforces working through Hyperion, but there is no guarantee of compliance or a response gate waiting for a workflow receipt.
+**Available locally** means an executable was found, not that the provider is signed in. Change providers only between turns; the draft is preserved. Menu and global dialogs close the chat layer without approving anything. **Stop** requests interruption; closing the panel does not stop work.
 
-The composer preserves room to write: a compact dropdown shows the selected provider's locally bundled SVG mark, name, and availability indicator. Opening it keeps the menu within the panel and shows every harness with readable status. The marks are bundled locally, never fetched at runtime, and do not certify or imply provider endorsement.
+Closed-session recovery and durable transcript recovery are not promised. Protocol tests do not certify real authenticated conversations for every provider. [Desktop scope and version history](https://github.com/0vas/hyperion/blob/main/docs/decisions/0038-desktop-local-multiharness.md).
 
-| Visible status            | Exact meaning                                                   | It does not mean                                                                                                        |
-| ------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Available locally**     | Desktop resolved a usable absolute executable for that harness. | A signed-in session, loaded MCP tools, or a certified conversation.                                                     |
-| **Not installed**         | It did not find a compatible executable in allowed locations.   | That Desktop will install a CLI, search through a shell, or that the provider is unavailable through every other route. |
-| **Needs setup**           | The previously selected path is no longer valid.                | Credentials or workflows were lost.                                                                                     |
-| **Checking availability** | The main-process safe result has not arrived yet.               | The harness is available or connected.                                                                                  |
+</details>
 
-Choose another harness from the menu only between turns: a connection, active turn, or pending permission preserves the selection so work cannot be retargeted. Switching closes the previous idle ACP session and keeps the draft. **Available locally** is never rendered as “authenticated”. When a harness needs setup, location, or sign-in, chat leads to **Connections**; that setup does not expand inside the composer.
-
-Install Desktop and open **Hyperion → Conectar con mi IA**. The assistant configures:
-
-| Tool           | Connection                                          |
-| -------------- | --------------------------------------------------- |
-| Codex          | Local MCP server                                    |
-| Cursor         | Local MCP server                                    |
-| Claude Desktop | Local MCP server                                    |
-| Claude Code    | Managed skill (+ separate MCP; verify with `/mcp`)  |
-| Antigravity    | Local MCP server · Desktop 0.5.1-preview.1 or later |
-
-Restart the tool and open a new chat. The assistant reports conflicts and backs up the configuration files it changes. Installing a connection does not guarantee that an existing chat has loaded it. Naming Hyperion in an unconnected application is not enough.
+<details class="guide-reference">
+<summary>Claude Code (happy path for local files)</summary>
 
 ## Claude Code (happy path for local files)
 
@@ -51,7 +47,7 @@ When the activity reads or writes disk or uses the project terminal, use **Claud
 2. Register Hyperion’s MCP server in Code (`setup claude` from source, or `claude mcp add` with paths from **Connections → Diagnostics → Adapter files**). Desktop does not auto-register MCP for Code.
 3. New chat in the project → run **`/mcp`** and confirm `hyperion`.
 4. Ask “Use Hyperion to…”. Open the canvas URL in a **browser** or Desktop—Code has **no** native Hyperion pane.
-5. Decisions and forms only on the canvas. If the chat ended without a wait, **Copiar continuación** (Copy continuation).
+5. Decisions and forms only on the canvas. If the chat ended without a registered durable connector, use **Copy continuation**. [Check the continuation case](./reanudacion.md#intended-experience).
 
 | Versus…        | Honest difference                                                        |
 | -------------- | ------------------------------------------------------------------------ |
@@ -60,17 +56,25 @@ When the activity reads or writes disk or uses the project terminal, use **Claud
 
 [Technical detail](https://github.com/0vas/hyperion/blob/main/docs/conexion.md#claude-code-camino-feliz-archivos-y-shell-locales).
 
+</details>
+
+<details class="guide-reference">
+<summary>Review local configuration</summary>
+
 ## Review local configuration
 
-In Preview `2026.11.20.1708`, **Menu → Connections** shows a compact list of apps. The menu groups Connections and Settings, help options, and window (web) or update (Desktop) actions followed by About Hyperion. With an open workflow, **This workflow** includes Original request, Activity, and Pause or Resume when allowed. The full CalVer and channel appear in the menu footer and Connections header.
+1. Open **Menu → Connections**. **Local service · Connected** means the service responds, not that your chat loaded tools.
+2. Expand your tool's row. Distinguish configured, conflict, missing and unverified; do not treat them as authentication.
+3. After setup, restart that client and open a new chat. Ask for `hyperion_list_runs`; a successful read verifies the actual connection.
 
-Rows show **Configured locally**, **Not configured**, **Conflict · unchanged**, or **Could not check**. **Configured locally** counts matching files in the catalog, not installed apps or tools loaded in a chat. Select an app name to expand its explanation, actions, and full path with **Copy path**. Only one app expands at a time; the selection survives rechecks and language changes. **Original diagnostic message** expands the text received, whether recognized or unknown, without translation or inferred causes. Copy success is announced only after the clipboard accepts it; a failed copy shows an error. Opening details changes neither files nor workflow answers. Loading or unavailable inventory is never presented as zero configured apps.
+**Diagnostics** shows adapter paths and safe status. Do not share credentials, tokens or session references. Hyperion preserves other applications' configuration; use **Replace…** only after reviewing a conflict.
 
-Known Hyperion explanations for conflicts and setup failures, and success notices, follow the selected language even after they appear. Only Hyperion connection message templates are recognized; paths and unrecognized diagnostics keep their original text. Changing language does not retry setup or alter workflow content.
+For missing tools, alternate ports or installation-specific paths, use the [technical connection guide](https://github.com/0vas/hyperion/blob/main/docs/conexion.md). Readable files alone do not identify a Windows client failure.
 
-Open **Diagnostics** below the list to see the service URL, suggestions for investigating failures, and **Adapter files**. This panel preserves the selected app. This checks only whether Hyperion can read this installation’s expected executable and MCP launcher. It does not check execution permission, dependencies, authentication or the client environment; it does not start MCP. **MCP startup and tool call: not checked** and **Tools in this chat: unknown** remain separate. Readable files do not validate a conflicting saved entry or Claude Code’s skill.
+</details>
 
-A shared notice distinguishes a missing file, a nonregular file, a file Hyperion could not read due to permissions, and an incomplete check. **Could not check** does not prove a file is missing. Older servers without this metadata show **Not checked**, with no invented timestamp. **View diagnostics** opens the existing diagnostic information; **Recheck** refreshes this read-only observation without changing files or registering credentials. There is no automatic repair or replacement. This redesign and these diagnostics ship in Preview `2026.11.20.1708`.
+<details class="guide-reference">
+<summary>Review a conflict</summary>
 
 ## Review a conflict
 
@@ -79,6 +83,11 @@ A shared notice distinguishes a missing file, a nonregular file, a file Hyperion
 This preview is not a universal secret detector: executable names, local paths, hosts and client IDs are treated as public metadata. Do not put credentials in them or share configuration files without reviewing them. **Replace connection** still requires confirmation, creates a backup and preserves other MCP servers. This fix ships in Preview `2026.11.20.1708`. [Exact policy and limits](https://github.com/0vas/hyperion/blob/main/SECURITY.md#connection-conflict-previews).
 
 **Cancel**, **Escape**, or clicking outside the confirmation returns to the resolver and focuses **Replace connection**, without writing changes. Closing the resolver returns focus to its originating app control; **Back to canvas** or Escape from Connections returns to its opener. Only the top dialog receives keyboard and pointer input. While saving, the confirmation cannot be dismissed or submitted again. On failure, you can read the error, retry, or cancel; on success, both dialogs close and the list updates. This navigation ships in Preview `2026.11.20.1708`.
+
+</details>
+
+<details class="guide-reference">
+<summary>If Hyperion is not recognized</summary>
 
 ## If Hyperion is not recognized
 
@@ -90,13 +99,27 @@ If another Hyperion instance rejects this installation’s credentials at the re
 4. Ask “Use Hyperion to…” with a concrete goal.
 5. Check the assistant or MCP server error if it still fails.
 
-Claude Desktop does not require Claude Code; the packaged Desktop connection also needs no separate system Node installation. Connecting Claude Desktop also refreshes the skill under `~/.claude/skills/hyperion`. After a canvas decision, the agent must keep `hyperion_wait` in the same turn; without that wait the chat does not resume by itself. `hyperion_open` in split mode only returns the browser URL—it does not open a Hyperion pane inside Claude. Readable adapter files do not identify the cause of missing tools on Windows. Actual client evidence is still needed.
+Claude Desktop does not require Claude Code; the packaged Desktop connection also needs no separate system Node installation. Connecting Claude Desktop also refreshes the skill under `~/.claude/skills/hyperion`. After a canvas decision, the agent must keep `hyperion_wait` in the same turn; without that wait or a registered durable connector, the chat does not resume by itself. `hyperion_open` in split mode only returns the browser URL—it does not open a Hyperion pane inside Claude. Readable adapter files do not identify the cause of missing tools on Windows. Actual client evidence is still needed.
 
 Do not share credentials or tokens when reporting an issue.
 
+</details>
+
+<details class="guide-reference">
+<summary>If saving an answer does not resume work</summary>
+
 ## If saving an answer does not resume work
 
-See [pause and resume](./reanudacion.md). Without an installed resume connector, your answer is saved locally. An agent can receive it during an active integration wait; a finished chat needs another message. Use **Copy continuation** in the canvas and send it in the chat. After a completed run, Desktop can open local chat with the “A new beginning” request already prepared; review it and press **Send** to begin a new turn. That does not wake a closed chat or create the child workflow by itself. In web, **Copy request for chat** does not notify the agent.
+Your answer is saved; saving it does not execute agent work. Check the [four continuation cases](./reanudacion.md#intended-experience): active wait, matching live Desktop session, installed durable connector, or manual continuation.
+
+Do not duplicate an active or uncertain delivery. If there is no safe delivery path, use **Copy continuation** and paste it into your connected chat. MCP alone cannot wake a closed chat.
+
+After a completed run, **Continue in chat** prepares a new request; you review and send it. It does not automatically create a child workflow.
+
+</details>
+
+<details class="guide-reference">
+<summary>Antigravity</summary>
 
 ## Antigravity
 
@@ -114,6 +137,11 @@ Tests cover configuration, backups, conflicts and the MCP protocol with an Antig
 
 [Antigravity MCP documentation](https://antigravity.google/docs/mcp).
 
+</details>
+
+<details class="guide-reference">
+<summary>Other applications</summary>
+
 ## Other applications
 
 Compatible clients can use MCP, the CLI or the local API. They must supply an agent that plans and executes; Hyperion does not include an AI model. Hermes can use a manually configured MCP stdio connection.
@@ -123,3 +151,5 @@ Compatible clients can use MCP, the CLI or the local API. They must supply an ag
 The current edition connects applications on the same computer. Do not expose the local service as a remote server.
 
 Integrator references: [technical setup](https://github.com/0vas/hyperion/blob/main/docs/conexion.md), [protocol](https://github.com/0vas/hyperion/blob/main/docs/protocol.md), [process contract](https://github.com/0vas/hyperion/blob/main/docs/process-contract.md).
+
+</details>

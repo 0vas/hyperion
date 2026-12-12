@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "fixture": "tests/e2e/docs-capture.spec.ts",
+  "surface": "browser UI, synthetic workflow and connection inventory; no live agent",
+  "locale": "en",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "theme": "light",
+  "reducedMotion": true,
+  "receipts": [
+    {
+      "file": "overview-en.png",
+      "sha256": "9efc04e1b864fdd4fcab3281b3ba6fad43b5257b09ddab371bbd16a7c5840303",
+      "scene": "overview"
+    },
+    {
+      "file": "decision-en.png",
+      "sha256": "3ad672a096f82729977bf64a59243bbf0e684c2b714bfc16f1db5e4726d02143",
+      "scene": "decision"
+    },
+    {
+      "file": "resume-en.png",
+      "sha256": "ced75bd06b05b25d501922ed87b103d9e6cf422ce5f92963fa666676aef6af3d",
+      "scene": "resume"
+    },
+    {
+      "file": "connections-en.png",
+      "sha256": "6f0c70c2e911285d6a9e8c53e65e6431443a0255f479c71324bd218ea64a6a9f",
+      "scene": "connections"
+    }
+  ]
+}

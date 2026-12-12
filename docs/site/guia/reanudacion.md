@@ -1,20 +1,35 @@
 # Pausa y reanudación
 
-Hyperion guarda el proceso aunque el chat termine su turno. Para retomarlo al recibir una respuesta necesita un **conector de reanudación** de la herramienta elegida.
+<GuideStart kind="resume" />
 
-La versión 0.5 del código incluye el protocolo, la cola persistente y un worker común. Los conectores nativos para reactivar sesiones de cada proveedor todavía no se incluyen. La preview 0.5.1 incluye el protocolo, pero no conectores nativos de reanudación.
+## Referencia, configuración y ayuda
 
-<GuideLens kind="resume" />
+Abre solo el tema que necesitas. Aquí se conservan los detalles de configuración, las diferencias entre versiones y sus límites.
+
+<details class="guide-reference">
+<summary>Cómo se verá</summary>
 
 ## Cómo se verá
 
-1. Pides «Usa Hyperion para preparar una guía de bienvenida a mi proyecto».
-2. El agente genera el flujo y pregunta en el canvas solo lo que falta.
-3. Con un conector instalado, guarda la pausa y cierra su turno.
-4. Al guardar tu respuesta, Hyperion solicita al conector que retome el trabajo.
-5. El agente lee tus datos y actualiza tareas, resultados y logs.
+**Guardar una respuesta humana no equivale a ejecución.** Deja los datos disponibles; el agente todavía debe iniciar tareas elegibles y registrar resultados reales.
 
-El canvas distingue **Reanudación pendiente**, **Conector retomando** y **Solicitud entregada al agente**. Una solicitud entregada todavía no significa trabajo ejecutado. Si la entrega es incierta, se verifica antes de repetirla.
+| Situación                                      | Qué ocurre / qué haces                                                                                                                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Espera activa**                              | Un `hyperion_wait` coincidente recibe el cambio guardado en el turno existente. No envíes otro prompt.                                                                                   |
+| **Sesión Desktop viva, sin espera**            | Solo una sesión ACP coincidente, inactiva y sin permiso pendiente puede recibir una continuación deduplicada. No se crea un chat; el relevo durable tiene prioridad.                     |
+| **Conector durable instalado**                 | El coordinador debe haber registrado una suspensión con sesión real y entrega idempotente. Un worker instalado recoge la solicitud guardada. Configurar MCP no proporciona ese conector. |
+| **Chat terminado, sin ruta segura de entrega** | Usa **Copiar continuación** y pégala en el chat conectado. La respuesta ya está guardada. No dupliques una entrega activa o incierta.                                                    |
+
+En un relevo durable, el canvas distingue **Reanudación pendiente**, **Conector retomando** y **Solicitud entregada al agente**. La entrega confirma aceptación, no ejecución. Si es incierta, reconcilia antes de reintentar; el silencio no demuestra fallo.
+
+La cola durable y el worker genérico existen; los conectores nativos por proveedor no se incluyen ni se certifican por su nombre. El caso ACP vivo de Desktop es distinto de recuperar una sesión cerrada del proveedor.
+
+**¿Flujo en pausa?** Revisa el motivo o cambio de plan antes de Reanudar. Habilita trabajo elegible; no crea un agente ni cancela herramientas externas.
+
+</details>
+
+<details class="guide-reference">
+<summary>Qué necesita cada herramienta</summary>
 
 ## Qué necesita cada herramienta
 
@@ -28,12 +43,20 @@ El canvas distingue **Reanudación pendiente**, **Conector retomando** y **Solic
 | Hermes Agent   | MCP stdio configurable. Conector de sesión persistida pendiente.                                                                              |
 | Antigravity    | MCP y asistente Desktop desde 0.5.1-preview.1. Sin validación en cliente real; conector de reanudación pendiente.                             |
 
-Si ves **Continuar desde el chat**, la respuesta ya está guardada pero no hay un conector de reanudación asignado. Reintentar no crea un agente ni abre un chat por sí solo.
+**Continuar desde el chat** indica trabajo listo sin espera activa; no confirma ni descarta una entrega. Antes de copiar, comprueba si el chat local ya recibió una continuación o el canvas muestra un relevo durable. No dupliques una solicitud en curso. Reintentar no crea un agente ni abre un chat.
 
-Sin ese conector, la integración usa la espera cooperativa: puede continuar mientras el chat mantiene la llamada abierta. La llamada guiada espera como máximo diez minutos; al terminar, informa la desconexión una sola vez. Renovar esa espera indefinidamente no crea ejecución en segundo plano. No se debe prometer que instalar MCP basta para despertar un chat cerrado.
+Fuera del caso ACP local de Desktop, sin ese conector se usa la espera cooperativa: puede continuar mientras el chat mantiene la llamada abierta. La llamada guiada espera como máximo diez minutos; al terminar, informa la desconexión una sola vez. Renovar esa espera indefinidamente no crea ejecución en segundo plano. No se debe prometer que instalar MCP basta para despertar un chat cerrado.
 
 La identidad del harness no altera las reglas del workflow. La referencia de sesión y las capacidades pertenecen al conector, que debe respetar permisos y evitar turnos duplicados.
 
 ![Reanudación independiente del harness en ArchiMate](../../architecture/continuation.svg)
 
 [Contrato, fuentes oficiales y pruebas del protocolo](https://github.com/0vas/hyperion/blob/main/docs/continuacion-agnostica.md).
+
+</details>
+
+## Explora sin conectar un agente
+
+Estas ilustraciones interactivas son simulaciones, distintas de las capturas reales de arriba. No ejecutan un flujo.
+
+<GuideLens kind="resume" />

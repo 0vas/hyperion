@@ -3,6 +3,9 @@ import ArchitectureAtlas from '../components/ArchitectureAtlas.vue';
 import './architecture.css';
 import GoalExplorer from '../components/GoalExplorer.vue';
 import GuideLens from '../components/GuideLens.vue';
+import GuideStart from '../components/GuideStart.vue';
+import GuideShot from '../components/GuideShot.vue';
+import './guides.css';
 import RepositoryCard from '../components/RepositoryCard.vue';
 import LandscapeHero from '../components/LandscapeHero.vue';
 import LandscapeCompare from '../components/LandscapeCompare.vue';
@@ -32,6 +35,8 @@ export default {
   enhanceApp({ app }) {
     app.component('GoalExplorer', GoalExplorer);
     app.component('GuideLens', GuideLens);
+    app.component('GuideStart', GuideStart);
+    app.component('GuideShot', GuideShot);
     app.component('RepositoryCard', RepositoryCard);
     app.component('UseCases', UseCases);
     app.component('Quickstart', Quickstart);
